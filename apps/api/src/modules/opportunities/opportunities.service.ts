@@ -12,6 +12,8 @@ import { HimalayasAdapter } from './adapters/himalayas.adapter';
 import { SkillzDunyaAdapter } from './adapters/skillzdunya.adapter';
 import { RemotiveAdapter } from './adapters/remotive.adapter';
 import { JobicyAdapter } from './adapters/jobicy.adapter';
+import { RemoteOKAdapter } from './adapters/remoteok.adapter';
+import { ArbeitnowAdapter } from './adapters/arbeitnow.adapter';
 import {
   ListFilters,
   OpportunitiesRepository,
@@ -37,11 +39,13 @@ export class OpportunitiesService {
   private readonly logger = new Logger(OpportunitiesService.name);
   private readonly adapters: Map<string, OpportunitySourceAdapter>;
 
-  constructor(
+   constructor(
     private readonly himalayasAdapter: HimalayasAdapter,
     private readonly skillzDunyaAdapter: SkillzDunyaAdapter,
     private readonly remotiveAdapter: RemotiveAdapter,
     private readonly jobicyAdapter: JobicyAdapter,
+    private readonly remoteOkAdapter: RemoteOKAdapter,
+    private readonly arbeitnowAdapter: ArbeitnowAdapter,
     private readonly repository: OpportunitiesRepository,
   ) {
     this.adapters = new Map<string, OpportunitySourceAdapter>([
@@ -49,6 +53,8 @@ export class OpportunitiesService {
       [this.skillzDunyaAdapter.sourceKey, this.skillzDunyaAdapter],
       [this.remotiveAdapter.sourceKey, this.remotiveAdapter],
       [this.jobicyAdapter.sourceKey, this.jobicyAdapter],
+      [this.remoteOkAdapter.sourceKey, this.remoteOkAdapter],
+      [this.arbeitnowAdapter.sourceKey, this.arbeitnowAdapter],
     ]);
   }
 

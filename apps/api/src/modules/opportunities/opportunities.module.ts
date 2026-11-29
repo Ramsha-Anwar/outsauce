@@ -7,15 +7,19 @@ import { OpportunitiesService } from './opportunities.service';
 import { OpportunitiesController } from './opportunities.controller';
 import { RemotiveAdapter } from './adapters/remotive.adapter';
 import { JobicyAdapter } from './adapters/jobicy.adapter';
+import { ArbeitnowAdapter } from './adapters/arbeitnow.adapter';
+import { RemoteOKAdapter } from './adapters/remoteok.adapter';
 
 @Module({
   imports: [SupabaseModule],
   controllers: [OpportunitiesController],
-  providers: [
+    providers: [
     HimalayasAdapter,
     SkillzDunyaAdapter,
     RemotiveAdapter,
     JobicyAdapter,
+    RemoteOKAdapter,
+    ArbeitnowAdapter,
     OpportunitiesRepository,
     OpportunitiesService,
   ],
