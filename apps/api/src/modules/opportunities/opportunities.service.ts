@@ -10,6 +10,8 @@ import type {
 } from '@outsauce/shared';
 import { HimalayasAdapter } from './adapters/himalayas.adapter';
 import { SkillzDunyaAdapter } from './adapters/skillzdunya.adapter';
+import { RemotiveAdapter } from './adapters/remotive.adapter';
+import { JobicyAdapter } from './adapters/jobicy.adapter';
 import {
   ListFilters,
   OpportunitiesRepository,
@@ -38,11 +40,15 @@ export class OpportunitiesService {
   constructor(
     private readonly himalayasAdapter: HimalayasAdapter,
     private readonly skillzDunyaAdapter: SkillzDunyaAdapter,
+    private readonly remotiveAdapter: RemotiveAdapter,
+    private readonly jobicyAdapter: JobicyAdapter,
     private readonly repository: OpportunitiesRepository,
   ) {
     this.adapters = new Map<string, OpportunitySourceAdapter>([
       [this.himalayasAdapter.sourceKey, this.himalayasAdapter],
       [this.skillzDunyaAdapter.sourceKey, this.skillzDunyaAdapter],
+      [this.remotiveAdapter.sourceKey, this.remotiveAdapter],
+      [this.jobicyAdapter.sourceKey, this.jobicyAdapter],
     ]);
   }
 
