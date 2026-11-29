@@ -1,7 +1,14 @@
 import { z } from 'zod';
 
 export const syncOpportunitiesSchema = z.object({
-  sourceKey: z.enum(['himalayas', 'skillzdunya']),
+  sourceKey: z.enum([
+    'himalayas',
+    'skillzdunya',
+    'remotive',
+    'jobicy',
+    'remoteok',
+    'arbeitnow',
+  ]),
   criteria: z
     .object({
       keywords: z.string().min(1).optional(),

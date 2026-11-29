@@ -2,8 +2,6 @@ import type {
   NormalizedOpportunity,
   OpportunitySourceAdapter,
   SearchCriteria,
-  SourceError,
-  SourcePage,
   SourceResult,
 } from '@outsauce/shared';
 
@@ -42,8 +40,8 @@ export class JobicyAdapter implements OpportunitySourceAdapter {
     await this.throttle();
 
     const params = new URLSearchParams();
-    if (criteria.keywords) params.set('tag', criteria.keywords); // Jobicy uses 'tag'
-    params.set('count', String(Math.min(criteria.limit ?? 20, 50)));
+    // Removed strict keyword filter to avoid 0 results. We'll fetch latest jobs.
+    params.set('count', String(Math.min(criteria.limit ?? 50, 50)));
 
     const url = `${JOBICY_URL}?${params.toString()}`;
 
@@ -77,21 +75,35 @@ export class JobicyAdapter implements OpportunitySourceAdapter {
 
     return {
       ok: true,
-      page: {
-        items,
-        nextPage: null,
-        totalCount: items.length,
-        fetchedAt: new Date().toISOString(),
-        rawResponse: json,
-      },
+      page: { items, nextPage: null, totalCount: items.length, fetchedAt: new Date().toISOString(), rawResponse: json },
     };
   }
 
   normalize(item: unknown): NormalizedOpportunity | null {
     if (!item || typeof item !== 'object') return null;
     const raw = item as any;
-
     if (!raw.id || !raw.jobTitle || !raw.url) return null;
+
+    const parseNum = (val: any) => {
+      const n = Number(val);
+      return isNaN(n) ? null : n;
+    };
+    const parseDate = (val: any) => {
+      if (!val) return null;
+      const d = new Date(val);
+      return isNaN(d.getTime()) ? null : d.toISOString();
+    };
+    // Helper to handle both String and Array types from Jobicy
+    const parseArrayOrString = (val: any): string[] => {
+      if (!val) return [];
+      if (Array.isArray(val)) return val.map(String);
+      return [String(val)];
+    };
+
+    const jobTypes = parseArrayOrString(raw.jobType);
+    const empType = jobTypes.length > 0 ? jobTypes[0].toLowerCase().replace(' ', '_') : 'unknown';
+    const industries = parseArrayOrString(raw.jobIndustry);
+    const geos = parseArrayOrString(raw.jobGeo);
 
     return {
       sourceKey: this.sourceKey,
@@ -99,19 +111,19 @@ export class JobicyAdapter implements OpportunitySourceAdapter {
       sourceUrl: raw.url,
       title: raw.jobTitle,
       companyName: raw.companyName || null,
-      location: raw.jobGeo || 'Remote',
+      location: geos.length > 0 ? geos.join(', ') : 'Remote',
       descriptionExcerpt: raw.jobExcerpt || null,
       workMode: 'remote',
-      employmentType: raw.jobType ? raw.jobType.toLowerCase().replace(' ', '_') as any : 'unknown',
+      employmentType: empType as any,
       seniority: raw.jobLevel || null,
-      categories: raw.jobIndustry ? [raw.jobIndustry] : [],
-      remoteRegions: [raw.jobGeo || 'Worldwide'],
-      salaryMin: raw.annualSalaryMin ? Number(raw.annualSalaryMin) : null,
-      salaryMax: raw.annualSalaryMax ? Number(raw.annualSalaryMax) : null,
+      categories: industries,
+      remoteRegions: geos.length > 0 ? geos : ['Worldwide'],
+      salaryMin: parseNum(raw.annualSalaryMin),
+      salaryMax: parseNum(raw.annualSalaryMax),
       salaryCurrency: raw.salaryCurrency || null,
       salaryPeriod: 'annual',
       status: 'open',
-      publishedAt: raw.pubDate ? new Date(raw.pubDate).toISOString() : null,
+      publishedAt: parseDate(raw.pubDate),
       deadline: null,
       applyUrl: raw.url,
       raw: item,

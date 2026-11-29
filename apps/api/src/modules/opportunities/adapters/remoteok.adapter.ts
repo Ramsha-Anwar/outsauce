@@ -2,7 +2,6 @@ import type {
   NormalizedOpportunity,
   OpportunitySourceAdapter,
   SearchCriteria,
-  SourcePage,
   SourceResult,
 } from '@outsauce/shared';
 
@@ -69,15 +68,8 @@ export class RemoteOKAdapter implements OpportunitySourceAdapter {
       return { ok: false, error: { sourceKey: this.sourceKey, code: 'parse', message: 'Invalid JSON structure' } };
     }
 
-    let jobs = json.slice(1); // Skip legal disclaimer
-    if (criteria.keywords) {
-      const kw = criteria.keywords.toLowerCase();
-      jobs = jobs.filter((j: any) => 
-        (j.position && j.position.toLowerCase().includes(kw)) || 
-        (j.tags && j.tags.some((t: string) => t.toLowerCase().includes(kw))) ||
-        (j.company && j.company.toLowerCase().includes(kw))
-      );
-    }
+    // REMOVED LOCAL KEYWORD FILTER. We fetch latest 100 jobs and let the DB search them.
+    const jobs = json.slice(1); 
 
     const items = jobs.map((j: any) => this.normalize(j)).filter(Boolean) as NormalizedOpportunity[];
 
@@ -92,6 +84,16 @@ export class RemoteOKAdapter implements OpportunitySourceAdapter {
     const raw = item as any;
     if (!raw.id || !raw.position || !raw.url) return null;
 
+    const parseNum = (val: any) => {
+      const n = Number(val);
+      return isNaN(n) ? null : n;
+    };
+    const parseDate = (val: any) => {
+      if (!val) return null;
+      const d = new Date(val);
+      return isNaN(d.getTime()) ? null : d.toISOString();
+    };
+
     return {
       sourceKey: this.sourceKey,
       externalId: String(raw.id),
@@ -105,12 +107,12 @@ export class RemoteOKAdapter implements OpportunitySourceAdapter {
       seniority: null,
       categories: Array.isArray(raw.tags) ? raw.tags : [],
       remoteRegions: ['Worldwide'],
-      salaryMin: raw.salary_min ? Number(raw.salary_min) : null,
-      salaryMax: raw.salary_max ? Number(raw.salary_max) : null,
+      salaryMin: parseNum(raw.salary_min),
+      salaryMax: parseNum(raw.salary_max),
       salaryCurrency: 'USD',
       salaryPeriod: 'annual',
       status: 'open',
-      publishedAt: raw.date ? new Date(raw.date).toISOString() : null,
+      publishedAt: parseDate(raw.date),
       deadline: null,
       applyUrl: raw.apply_url || raw.url,
       raw: item,

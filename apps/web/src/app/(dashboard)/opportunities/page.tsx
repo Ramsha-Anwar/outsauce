@@ -1,29 +1,23 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/api-client';
+import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
 import { RefreshCw, Search } from 'lucide-react';
 
 const formatDate = (dateString: string | null) => {
   if (!dateString) return '—';
   return new Date(dateString).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
+    month: 'short', day: 'numeric', year: 'numeric',
   });
 };
 
@@ -40,15 +34,16 @@ interface Opportunity {
 export default function OpportunitiesPage() {
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [loading, setLoading] = useState(true);
-  const [syncing, setSyncing] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
   
-  // Filters & Pagination
   const [sourceFilter, setSourceFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const pageSize = 20;
+
+  const hasAutoSynced = useRef(false);
 
   const fetchOpportunities = useCallback(async () => {
     setLoading(true);
@@ -72,49 +67,90 @@ export default function OpportunitiesPage() {
     }
   }, [page, sourceFilter, statusFilter, searchQuery]);
 
+  const handleSyncAll = useCallback(async (showToast = true) => {
+    setSyncing(true);
+    let totalSynced = 0;
+    let profileKeyword = 'software';
+
+    try {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (user) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('skills, headline')
+          .eq('id', user.id)
+          .single();
+          
+        if (profile) {
+          let rawSkills: string[] = profile.skills || [];
+          let flatSkills = rawSkills
+            .flatMap((s: string) => s.split(','))
+            .map((s: string) => s.trim())
+            .filter(Boolean);
+
+          if (flatSkills.length > 0) {
+             profileKeyword = flatSkills[0];
+          } else if (profile.headline) {
+             profileKeyword = profile.headline.split(' ')[0];
+          }
+        }
+      }
+
+      const sources = ['himalayas', 'skillzdunya', 'remotive', 'jobicy', 'remoteok', 'arbeitnow'];
+      
+      // PARALLEL SYNC: Fire all 6 requests at the exact same time to avoid timeout
+      const promises = sources.map(sourceKey => 
+        apiClient<{ itemsFetched: number }>('/api/opportunities/sync', {
+          method: 'POST',
+          body: JSON.stringify({ 
+            sourceKey, 
+            criteria: { keywords: profileKeyword } 
+          }),
+        }).catch(e => {
+          console.error(`Failed to sync ${sourceKey}`, e);
+          return { itemsFetched: 0 }; // Return 0 if one fails, so Promise.all doesn't break
+        })
+      );
+
+      const results = await Promise.all(promises);
+      totalSynced = results.reduce((sum, res) => sum + res.itemsFetched, 0);
+
+      if (showToast) {
+        toast.success(`Synced ${totalSynced} fresh jobs matching "${profileKeyword}"!`);
+      }
+      
+      fetchOpportunities(); 
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Sync failed');
+    } finally {
+      setSyncing(false);
+    }
+  }, [fetchOpportunities]);
+
   useEffect(() => {
     fetchOpportunities();
   }, [fetchOpportunities]);
 
-  const handleSync = async (sourceKey: string) => {
-    setSyncing(sourceKey);
-    try {
-      const res = await apiClient<{ itemsFetched: number }>('/api/opportunities/sync', {
-        method: 'POST',
-        body: JSON.stringify({ sourceKey, criteria: {} }),
-      });
-      toast.success(`Synced ${res.itemsFetched} new jobs from ${sourceKey}`);
-      fetchOpportunities();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Sync failed');
-    } finally {
-      setSyncing(null);
+  useEffect(() => {
+    if (totalCount === 0 && !loading && !hasAutoSynced.current) {
+      hasAutoSynced.current = true;
+      handleSyncAll(false); 
     }
-  };
+  }, [totalCount, loading, handleSyncAll]);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Job Opportunities</h1>
-          <p className="text-muted-foreground">Discover jobs from multiple sources with full provenance.</p>
+          <p className="text-muted-foreground">Discover profile-matched jobs from 6 global sources.</p>
         </div>
         <div className="flex gap-2">
-          <Button 
-            variant="outline" 
-            onClick={() => handleSync('himalayas')}
-            disabled={!!syncing}
-          >
-            <RefreshCw className={`mr-2 h-4 w-4 ${syncing === 'himalayas' ? 'animate-spin' : ''}`} />
-            Sync Himalayas
-          </Button>
-          <Button 
-            variant="outline" 
-            onClick={() => handleSync('skillzdunya')}
-            disabled={!!syncing}
-          >
-            <RefreshCw className={`mr-2 h-4 w-4 ${syncing === 'skillzdunya' ? 'animate-spin' : ''}`} />
-            Sync SkillzDunya
+          <Button onClick={() => handleSyncAll(true)} disabled={syncing}>
+            <RefreshCw className={`mr-2 h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
+            {syncing ? 'Syncing 6 Sources...' : 'Sync Fresh Jobs'}
           </Button>
         </div>
       </div>
@@ -132,20 +168,16 @@ export default function OpportunitiesPage() {
                 onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
               />
             </div>
-            <select
-              className="rounded-md border border-input bg-background px-3 py-2 text-sm"
-              value={sourceFilter}
-              onChange={(e) => { setSourceFilter(e.target.value); setPage(1); }}
-            >
+            <select className="rounded-md border border-input bg-background px-3 py-2 text-sm" value={sourceFilter} onChange={(e) => { setSourceFilter(e.target.value); setPage(1); }}>
               <option value="">All Sources</option>
               <option value="himalayas">Himalayas</option>
               <option value="skillzdunya">SkillzDunya</option>
+              <option value="remotive">Remotive</option>
+              <option value="jobicy">Jobicy</option>
+              <option value="remoteok">RemoteOK</option>
+              <option value="arbeitnow">Arbeitnow</option>
             </select>
-            <select
-              className="rounded-md border border-input bg-background px-3 py-2 text-sm"
-              value={statusFilter}
-              onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-            >
+            <select className="rounded-md border border-input bg-background px-3 py-2 text-sm" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
               <option value="">All Statuses</option>
               <option value="open">Open</option>
               <option value="closed">Closed</option>
@@ -154,17 +186,17 @@ export default function OpportunitiesPage() {
           </div>
         </CardHeader>
         <CardContent>
-          {loading ? (
+          {loading && opportunities.length === 0 ? (
             <div className="space-y-2">
               {[1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-12 w-full" />)}
             </div>
           ) : opportunities.length === 0 ? (
             <div className="text-center py-12 border rounded-lg border-dashed">
               <h3 className="text-lg font-medium mb-1">No opportunities found</h3>
-              <p className="text-muted-foreground text-sm mb-4">Try adjusting your filters or sync a source.</p>
+              <p className="text-muted-foreground text-sm mb-4">Click "Sync Fresh Jobs" to fetch the latest jobs based on your profile.</p>
             </div>
           ) : (
-            <div className="rounded-md border">
+            <div className="rounded-md border overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -179,22 +211,18 @@ export default function OpportunitiesPage() {
                 <TableBody>
                   {opportunities.map((opp) => (
                     <TableRow key={opp.id}>
-                      <TableCell className="font-medium">
-                        <Link href={`/opportunities/${opp.id}`} className="hover:underline hover:text-primary">
+                      <TableCell className="font-medium max-w-[300px] truncate">
+                        <Link href={`/opportunities/${opp.id}`} className="text-primary hover:underline">
                           {opp.title}
                         </Link>
                       </TableCell>
                       <TableCell>{opp.company_name || '—'}</TableCell>
                       <TableCell>{opp.location || '—'}</TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="capitalize">
-                          {opp.source_key}
-                        </Badge>
+                        <Badge variant="outline" className="capitalize">{opp.source_key}</Badge>
                       </TableCell>
                       <TableCell>
-                        <Badge 
-                          variant={opp.status === 'open' ? 'default' : opp.status === 'closed' ? 'destructive' : 'secondary'}
-                        >
+                        <Badge variant={opp.status === 'open' ? 'default' : opp.status === 'closed' ? 'destructive' : 'secondary'}>
                           {opp.status}
                         </Badge>
                       </TableCell>
@@ -214,22 +242,8 @@ export default function OpportunitiesPage() {
                 Showing {((page - 1) * pageSize) + 1}–{Math.min(page * pageSize, totalCount)} of {totalCount}
               </p>
               <div className="flex gap-2">
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={() => setPage(p => Math.max(1, p - 1))}
-                  disabled={page === 1}
-                >
-                  Previous
-                </Button>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={() => setPage(p => p + 1)}
-                  disabled={page * pageSize >= totalCount}
-                >
-                  Next
-                </Button>
+                <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>Previous</Button>
+                <Button variant="outline" size="sm" onClick={() => setPage(p => p + 1)} disabled={page * pageSize >= totalCount}>Next</Button>
               </div>
             </div>
           )}

@@ -64,13 +64,6 @@ export class OpportunitiesRepository {
 
   constructor(private readonly supabaseService: SupabaseService) {}
 
-  /**
-   * Batch upsert. Conflict on (source_key, external_id) updates existing row.
-   *
-   * Strategy: fetch existing external_ids first (1 query), then split into
-   * insert/update groups. This gives accurate inserted/updated counts that
-   * Supabase's `upsert` response alone cannot provide (it doesn't distinguish).
-   */
   async upsertMany(items: NormalizedOpportunity[]): Promise<UpsertResult> {
     if (items.length === 0) {
       return { inserted: 0, updated: 0, total: 0 };
@@ -79,26 +72,29 @@ export class OpportunitiesRepository {
     const client = this.supabaseService.getAdminClient();
     const now = new Date().toISOString();
 
-    // 1. Find which (source_key, external_id) pairs already exist
     const sourceKeys = [...new Set(items.map((i) => i.sourceKey))];
     const externalIds = items.map((i) => i.externalId);
 
-    const { data: existing, error: selectError } = await client
-      .from('opportunities')
-      .select('source_key, external_id')
-      .in('source_key', sourceKeys)
-      .in('external_id', externalIds);
+    // CHUNKING: Split externalIds into groups of 20 to prevent "URI too long" error
+    const existingKeys = new Set<string>();
+    const chunkSize = 20;
+    
+    for (let i = 0; i < externalIds.length; i += chunkSize) {
+      const chunk = externalIds.slice(i, i + chunkSize);
+      const { data: existing, error: selectError } = await client
+        .from('opportunities')
+        .select('source_key, external_id')
+        .in('source_key', sourceKeys)
+        .in('external_id', chunk);
 
-    if (selectError) {
-      this.logger.error(`upsertMany select failed: ${selectError.message}`);
-      throw new Error(`Failed to query existing opportunities: ${selectError.message}`);
+      if (selectError) {
+        this.logger.error(`upsertMany select failed: ${selectError.message}`);
+        throw new Error(`Failed to query existing opportunities: ${selectError.message}`);
+      }
+      
+      (existing ?? []).forEach((r) => existingKeys.add(`${r.source_key}::${r.external_id}`));
     }
 
-    const existingKeys = new Set(
-      (existing ?? []).map((r) => `${r.source_key}::${r.external_id}`),
-    );
-
-    // 2. Prepare rows — compute inserted/updated counts
     let insertedCount = 0;
     let updatedCount = 0;
 
@@ -132,11 +128,9 @@ export class OpportunitiesRepository {
         last_seen_at: now,
         last_checked_at: now,
         raw: item.raw,
-        // first_seen_at not set → DB default on insert, preserved on update
       };
     });
 
-    // 3. Upsert
     const { error: upsertError } = await client
       .from('opportunities')
       .upsert(rows, {
@@ -175,7 +169,6 @@ export class OpportunitiesRepository {
       query = query.contains('remote_regions', [filters.remoteRegion]);
     }
     if (filters.q) {
-      // Simple ilike on title + company_name — full-text search is PR-10 territory
       query = query.or(
         `title.ilike.%${filters.q}%,company_name.ilike.%${filters.q}%`,
       );
