@@ -17,6 +17,7 @@ import {
   LogOut,
   Bell,
   Shield,
+  Briefcase, // ✅ Added Briefcase icon
 } from 'lucide-react';
 import { OutsauceLogo } from '@/components/OutsauceLogo';
 import {
@@ -37,6 +38,10 @@ const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/hunts', label: 'Hunts', icon: Search },
   { href: '/leads', label: 'Leads', icon: Users },
+  
+  // ✅ Added Opportunities Link
+  { href: '/opportunities', label: 'Opportunities', icon: Briefcase },
+  
   { href: '/network', label: 'Network', icon: Globe },
   { href: '/messages', label: 'Messages', icon: MessageSquare },
   { href: '/ai-tools', label: 'AI Tools', icon: Sparkles },
