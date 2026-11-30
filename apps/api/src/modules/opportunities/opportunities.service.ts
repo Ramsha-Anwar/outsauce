@@ -8,6 +8,8 @@ import type {
   OpportunitySourceAdapter,
   SearchCriteria,
 } from '@outsauce/shared';
+import { RuleBasedRankerService } from './ranking/rule-based-ranker.service';
+import { AiRankerService } from './ranking/ai-ranker.service';
 import { HimalayasAdapter } from './adapters/himalayas.adapter';
 import { SkillzDunyaAdapter } from './adapters/skillzdunya.adapter';
 import { RemotiveAdapter } from './adapters/remotive.adapter';
@@ -39,7 +41,7 @@ export class OpportunitiesService {
   private readonly logger = new Logger(OpportunitiesService.name);
   private readonly adapters: Map<string, OpportunitySourceAdapter>;
 
-   constructor(
+  constructor(
     private readonly himalayasAdapter: HimalayasAdapter,
     private readonly skillzDunyaAdapter: SkillzDunyaAdapter,
     private readonly remotiveAdapter: RemotiveAdapter,
@@ -47,6 +49,8 @@ export class OpportunitiesService {
     private readonly remoteOkAdapter: RemoteOKAdapter,
     private readonly arbeitnowAdapter: ArbeitnowAdapter,
     private readonly repository: OpportunitiesRepository,
+    private readonly ruleBasedRanker: RuleBasedRankerService, 
+    private readonly aiRanker: AiRankerService, 
   ) {
     this.adapters = new Map<string, OpportunitySourceAdapter>([
       [this.himalayasAdapter.sourceKey, this.himalayasAdapter],
@@ -56,6 +60,66 @@ export class OpportunitiesService {
       [this.remoteOkAdapter.sourceKey, this.remoteOkAdapter],
       [this.arbeitnowAdapter.sourceKey, this.arbeitnowAdapter],
     ]);
+  }
+
+  async getRankedOpportunities(
+    userId: string,
+    query: any,
+    useAi: boolean = true // Default AI true
+  ) {
+    // 1. User ka profile fetch karein (Database se)
+    const supabase = this.repository['supabaseService'].getAdminClient();
+    const { data: profile, error } = await supabase
+      .from('profiles')
+      .select('skills, headline, location')
+      .eq('id', userId)
+      .single();
+
+    if (error) throw error;
+
+    const userRankingProfile = {
+      skills: profile?.skills || [],
+      targetRoles: profile?.headline ? [profile.headline] : [],
+      location: profile?.location || null,
+      bio: null,
+    };
+
+    // 2. Jobs fetch karein (Repository ke 'list' method se)
+    const opportunitiesResponse = await this.repository.list(query);
+    const opportunities = (opportunitiesResponse as any).items || opportunitiesResponse;
+
+    // 3. Score generate karein (AI ya Rule-based)
+    let rankedResults: any[] = [];
+    
+    if (useAi) {
+      try {
+        // AI Ranker (Batch = 5)
+        const aiScores = await this.aiRanker.scoreBatch(userRankingProfile, opportunities as any);
+        
+        // Jobs aur Scores ko merge karein
+        rankedResults = opportunities.map((job: any) => {
+          const scoreData = aiScores.find((s: any) => s.opportunityId === job.externalId);
+          return { ...job, matchScore: scoreData || this.ruleBasedRanker.score(userRankingProfile, job) };
+        });
+      } catch (e) {
+        // Fallback to Rule-based if AI crashes
+        rankedResults = opportunities.map((job: any) => ({
+          ...job, 
+          matchScore: this.ruleBasedRanker.score(userRankingProfile, job)
+        }));
+      }
+    } else {
+      // Sirf Rule-based
+      rankedResults = opportunities.map((job: any) => ({
+        ...job, 
+        matchScore: this.ruleBasedRanker.score(userRankingProfile, job)
+      }));
+    }
+
+    // 4. Score ke hisaab se sort karein (Highest first)
+    rankedResults.sort((a: any, b: any) => b.matchScore.score - a.matchScore.score);
+
+    return rankedResults;
   }
 
   getAvailableSources(): string[] {

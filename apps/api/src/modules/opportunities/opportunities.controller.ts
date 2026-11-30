@@ -14,6 +14,7 @@ import { syncOpportunitiesSchema } from './dto/opportunities.dto';
 import type { SyncOpportunitiesInput } from './dto/opportunities.dto';
 import { OpportunitiesService } from './opportunities.service';
 import type { OpportunityStatus } from '@outsauce/shared';
+import { CurrentUser } from '../../common/decorators/current-user.decorator'; 
 
 @Controller('opportunities')
 @UseGuards(SupabaseAuthGuard)
@@ -26,6 +27,19 @@ export class OpportunitiesController {
     input: SyncOpportunitiesInput,
   ) {
     return this.service.sync(input.sourceKey, input.criteria);
+  }
+
+  @Get('ranked')
+  getRanked(
+    @CurrentUser() user: any, 
+    @Query('useAi') useAi?: string,
+  ) {
+    const shouldUseAi = useAi !== 'false'; 
+    return this.service.getRankedOpportunities(
+      user.id, 
+      {}, 
+      shouldUseAi
+    );
   }
 
   @Get()

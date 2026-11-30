@@ -9,9 +9,11 @@ import { RemotiveAdapter } from './adapters/remotive.adapter';
 import { JobicyAdapter } from './adapters/jobicy.adapter';
 import { ArbeitnowAdapter } from './adapters/arbeitnow.adapter';
 import { RemoteOKAdapter } from './adapters/remoteok.adapter';
+import { RankingModule } from './ranking/ranking.module';
 
 @Module({
-  imports: [SupabaseModule],
+  imports: [SupabaseModule,
+    RankingModule],
   controllers: [OpportunitiesController],
     providers: [
     HimalayasAdapter,

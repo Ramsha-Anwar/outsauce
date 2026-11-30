@@ -16,6 +16,7 @@ export type {
   SourceError,
   OpportunitySourceAdapter,
 } from './types/opportunity';
+export type * from './types/ranking';
 
 export { onboardingSchema, updateProfileSchema } from './schemas/profile.schema';
 export type { OnboardingInput, UpdateProfileInput } from './schemas/profile.schema';
