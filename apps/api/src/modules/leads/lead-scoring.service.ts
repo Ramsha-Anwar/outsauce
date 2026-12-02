@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import Groq from 'groq-sdk';
 
 export interface LeadInput {
   title: string;
@@ -21,47 +20,49 @@ export interface ScoreResult {
 @Injectable()
 export class LeadScoringService {
   private readonly logger = new Logger(LeadScoringService.name);
-  private groq: Groq | null = null;
+  private readonly openRouterKey: string | undefined;
 
   constructor() {
-    const apiKey = process.env.GROQ_API_KEY;
-    if (apiKey) {
-      this.groq = new Groq({ apiKey });
-    } else {
-      this.logger.warn('GROQ_API_KEY not set in environment; lead scoring will return null.');
+    this.openRouterKey = process.env.OPENROUTER_API_KEY;
+    if (!this.openRouterKey) {
+      this.logger.warn('OPENROUTER_API_KEY not set in environment; lead scoring will return null.');
     }
-  }
-
-  private getGroqClient(): Groq | null {
-    if (!this.groq) {
-      const apiKey = process.env.GROQ_API_KEY;
-      if (apiKey) {
-        this.groq = new Groq({ apiKey });
-      }
-    }
-    return this.groq;
   }
 
   async scoreLead(lead: LeadInput, profile: ProfileInput, retries = 3): Promise<ScoreResult> {
-    const groq = this.getGroqClient();
-    if (!groq) {
-      return { score: null, reasoning: 'GROQ_API_KEY missing' };
+    if (!this.openRouterKey) {
+      return { score: null, reasoning: 'OPENROUTER_API_KEY missing' };
     }
 
     const prompt = this.buildPrompt(lead, profile);
-    const model = process.env.GROQ_MODEL || 'qwen/qwen3-32b';
+    const model = process.env.OPENROUTER_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b:free';
 
     for (let attempt = 0; attempt <= retries; attempt++) {
       try {
-        const completion = await groq.chat.completions.create({
-          model,
-          messages: [{ role: 'user', content: prompt }],
-          response_format: { type: 'json_object' },
-          temperature: 0.3,
-          max_tokens: 200,
+        const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${this.openRouterKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model,
+            messages: [{ role: 'user', content: prompt }],
+            temperature: 0.3,
+            max_tokens: 200,
+          }),
         });
+        if (!response.ok) {
+          const body = await response.text().catch(() => '');
+          const error = new Error(`OpenRouter HTTP ${response.status}: ${body.slice(0, 200)}`) as Error & { status: number };
+          error.status = response.status;
+          throw error;
+        }
 
-        const text = completion.choices[0]?.message?.content ?? '{}';
+        const completion = (await response.json()) as {
+          choices?: Array<{ message?: { content?: string | null } }>;
+        };
+        const text = completion.choices?.[0]?.message?.content ?? '{}';
         const parsed = JSON.parse(text);
 
         if (typeof parsed.score !== 'number' || parsed.score < 0 || parsed.score > 100) {

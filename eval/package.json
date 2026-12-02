@@ -1,0 +1,21 @@
+{
+  "name": "@outsauce/eval",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "score-rule-based": "tsx scripts/score-rule-based.ts",
+    "score-ai": "tsx scripts/score-ai.ts",
+    "compute-metrics": "tsx scripts/compute-metrics.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.7",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  },
+  "dependencies": {
+    "@outsauce/shared": "workspace:*",
+    "@supabase/supabase-js": "^2.100.1",
+    "ajv": "^8.17.1",
+    "dotenv": "^16.4.5"
+  }
+}

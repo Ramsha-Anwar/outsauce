@@ -13,7 +13,7 @@ We are upgrading this to a **Two-Sided AI Marketplace**.
 ## 2. Core Features to Build
 1. **CV Upload & AI Parsing:**
    - Job seekers can upload a PDF CV.
-   - AI (using our existing providers: Cerebras/Gemini) will extract skills, experience, and education.
+   - AI (using NVIDIA Nemotron, Gemini, and Baidu ERNIE via the existing provider chain) will extract skills, experience, and education.
    - This auto-fills their profile, but the user can manually edit/reduce the extracted data.
 2. **Employer Dashboard:**
    - A new `user_type: 'employer'` will see a search interface.

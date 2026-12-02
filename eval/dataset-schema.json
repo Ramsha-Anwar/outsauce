@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://outsauce.local/eval/dataset-schema.json",
+  "title": "Outsauce Evaluation Labeled Pair Dataset",
+  "description": "JSON Schema for human-labeled (profile, opportunity) relevance pairs used in PR-10 evaluation.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/labeledPair"
+    },
+    {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/labeledPair"
+      }
+    }
+  ],
+  "$defs": {
+    "labeledPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "userId",
+        "profileSummary",
+        "opportunityId",
+        "opportunityTitle",
+        "opportunityDescriptionExcerpt",
+        "opportunityLocation",
+        "opportunityRemoteRegions",
+        "humanRelevanceLabel",
+        "rationale",
+        "labeledBy",
+        "labeledAt",
+        "split"
+      ],
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Anonymized user identifier (no PII, e.g., anon_user_001)."
+        },
+        "profileSummary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "skills",
+            "targetRoles",
+            "location",
+            "bio"
+          ],
+          "properties": {
+            "skills": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "List of candidate skills."
+            },
+            "targetRoles": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Target job titles or roles sought by the candidate."
+            },
+            "location": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Candidate preferred or current location (e.g., Lahore, Pakistan or Remote)."
+            },
+            "bio": {
+              "type": ["string", "null"],
+              "description": "Optional short profile bio (may be null)."
+            }
+          }
+        },
+        "opportunityId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique identifier for the job opportunity."
+        },
+        "opportunityTitle": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Title of the job opportunity."
+        },
+        "opportunityDescriptionExcerpt": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Short excerpt of the job description containing key requirements and stack."
+        },
+        "opportunityLocation": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Location or work mode of the job opportunity (e.g., Karachi, Onsite or Remote)."
+        },
+        "opportunityRemoteRegions": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "List of countries/regions where the job is open (empty if not specified)."
+        },
+        "humanRelevanceLabel": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "description": "Human relevance score: 0 = not relevant, 1 = weak match, 2 = good match, 3 = excellent match."
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Brief explanation justifying the assigned humanRelevanceLabel."
+        },
+        "labeledBy": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Anonymized annotator identifier (e.g., annotator_a)."
+        },
+        "labeledAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 UTC timestamp when the label was recorded."
+        },
+        "split": {
+          "type": "string",
+          "enum": [
+            "train",
+            "dev",
+            "test"
+          ],
+          "description": "Dataset partition for evaluation."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,150 @@
+[
+  {
+    "userId": "anon_user_001",
+    "profileSummary": {
+      "skills": [
+        "TypeScript",
+        "Next.js",
+        "React",
+        "Tailwind CSS",
+        "PostgreSQL"
+      ],
+      "targetRoles": [
+        "Frontend Engineer",
+        "Full Stack Developer"
+      ],
+      "location": "Lahore, Pakistan",
+      "bio": "Frontend engineer with 2 years of experience building React and Next.js web apps."
+    },
+    "opportunityId": "opp_pk_101",
+    "opportunityTitle": "Frontend Developer (Next.js / TypeScript)",
+    "opportunityDescriptionExcerpt": "Building a SaaS dashboard using Next.js App Router, TypeScript, React, and Tailwind CSS. Collaborates with backend team on REST/GraphQL APIs. Hybrid role in Gulberg, Lahore.",
+    "opportunityLocation": "Lahore, Pakistan (Hybrid)",
+    "opportunityRemoteRegions": [
+      "Pakistan"
+    ],
+    "humanRelevanceLabel": 3,
+    "rationale": "Exact match on target role (Frontend Developer), core stack (TypeScript, Next.js, React, Tailwind CSS), and city (Lahore).",
+    "labeledBy": "annotator_a",
+    "labeledAt": "2026-12-01T10:00:00Z",
+    "split": "test"
+  },
+  {
+    "userId": "anon_user_002",
+    "profileSummary": {
+      "skills": [
+        "Python",
+        "Django",
+        "PostgreSQL",
+        "Docker",
+        "REST APIs"
+      ],
+      "targetRoles": [
+        "Backend Engineer",
+        "Python Developer"
+      ],
+      "location": "Remote (Pakistan)",
+      "bio": "Python backend developer focused on Django REST APIs and containerized deployments."
+    },
+    "opportunityId": "opp_pk_102",
+    "opportunityTitle": "Backend Engineer - Python & FastAPI",
+    "opportunityDescriptionExcerpt": "Design scalable microservices in Python using FastAPI and PostgreSQL. Containerized deployments with Docker on AWS. Fully remote within Pakistan.",
+    "opportunityLocation": "Remote (Pakistan)",
+    "opportunityRemoteRegions": [
+      "Pakistan"
+    ],
+    "humanRelevanceLabel": 2,
+    "rationale": "Strong match on Backend Engineer role, Python, PostgreSQL, Docker, and Remote (Pakistan). Minor gap on FastAPI vs Django, which is easily transferable.",
+    "labeledBy": "annotator_a",
+    "labeledAt": "2026-12-01T10:05:00Z",
+    "split": "test"
+  },
+  {
+    "userId": "anon_user_003",
+    "profileSummary": {
+      "skills": [
+        "React Native",
+        "JavaScript",
+        "Firebase",
+        "Redux"
+      ],
+      "targetRoles": [
+        "Mobile App Developer",
+        "React Native Developer"
+      ],
+      "location": "Karachi, Pakistan",
+      "bio": "Cross-platform mobile developer shipping React Native and Firebase apps."
+    },
+    "opportunityId": "opp_pk_103",
+    "opportunityTitle": "Senior iOS Engineer (Swift / SwiftUI)",
+    "opportunityDescriptionExcerpt": "Develop native iOS applications in Swift and SwiftUI with CoreData and Push Notifications. Onsite in Clifton, Karachi. 4+ years native iOS experience required.",
+    "opportunityLocation": "Karachi, Pakistan (Onsite)",
+    "opportunityRemoteRegions": [
+      "Pakistan"
+    ],
+    "humanRelevanceLabel": 1,
+    "rationale": "Hard/borderline case: shares mobile domain and Karachi location, but candidate specializes in cross-platform React Native/JS whereas the role strictly requires native Swift/SwiftUI.",
+    "labeledBy": "annotator_b",
+    "labeledAt": "2026-12-01T10:12:00Z",
+    "split": "dev"
+  },
+  {
+    "userId": "anon_user_004",
+    "profileSummary": {
+      "skills": [
+        "Python",
+        "SQL",
+        "Pandas",
+        "Power BI"
+      ],
+      "targetRoles": [
+        "Data Analyst",
+        "BI Analyst"
+      ],
+      "location": "Islamabad, Pakistan",
+      "bio": null
+    },
+    "opportunityId": "opp_pk_104",
+    "opportunityTitle": "WordPress & PHP Web Developer",
+    "opportunityDescriptionExcerpt": "Customize WooCommerce themes and plugins using PHP, MySQL, jQuery, and Elementor for agency clients. Onsite in Lahore.",
+    "opportunityLocation": "Lahore, Pakistan (Onsite)",
+    "opportunityRemoteRegions": [
+      "Pakistan"
+    ],
+    "humanRelevanceLabel": 0,
+    "rationale": "Easy negative: no overlap in skills (Python/BI vs PHP/WordPress), target role (Data Analyst vs Web Developer), or onsite city (Islamabad vs Lahore).",
+    "labeledBy": "annotator_b",
+    "labeledAt": "2026-12-01T10:18:00Z",
+    "split": "train"
+  },
+  {
+    "userId": "anon_user_005",
+    "profileSummary": {
+      "skills": [
+        "Node.js",
+        "Express",
+        "MongoDB",
+        "TypeScript",
+        "AWS"
+      ],
+      "targetRoles": [
+        "Backend Developer",
+        "Node.js Developer"
+      ],
+      "location": "Karachi, Pakistan",
+      "bio": "Node.js and TypeScript backend engineer building APIs on MongoDB and AWS."
+    },
+    "opportunityId": "opp_pk_105",
+    "opportunityTitle": "Full Stack Engineer (MERN) - Fintech",
+    "opportunityDescriptionExcerpt": "Build high-throughput payment APIs with Node.js, TypeScript, and MongoDB, plus internal admin tools in React. Hybrid in Karachi.",
+    "opportunityLocation": "Karachi, Pakistan (Hybrid)",
+    "opportunityRemoteRegions": [
+      "Pakistan"
+    ],
+    "humanRelevanceLabel": 2,
+    "rationale": "Hard/borderline case: backend stack (Node.js, TypeScript, MongoDB) and Karachi location match well, but role is Full Stack (MERN) requiring React which is not in the candidate profile.",
+    "labeledBy": "annotator_a",
+    "labeledAt": "2026-12-01T10:25:00Z",
+    "split": "test"
+  }
+]

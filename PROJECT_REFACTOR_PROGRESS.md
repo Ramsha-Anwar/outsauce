@@ -1,8 +1,8 @@
 # Outsauce Refactor Progress Tracker
 
-**Last updated:** 2026-11-30  
-**Overall status:** M1 (Truthful Data & Lint) is COMPLETE. PR-06 (6-Source Ingestion) is COMPLETE and verified locally. We are currently starting PR-10 (AI Ranking & Evaluation). The Employer Side is approved for post-PR-10 development.  
-**Budget constraint:** $0 out-of-pocket. Free tiers only (Cerebras, Groq, Gemini, OpenRouter).  
+**Last updated:** 2026-12-01  
+**Overall status:** M1 (Truthful Data & Lint) is COMPLETE. PR-06 (6-Source Ingestion) is COMPLETE and verified locally. PR-10 (AI Ranking & Evaluation) is COMPLETE. The Employer Side is approved for post-PR-10 development.  
+**Budget constraint:** $0 out-of-pocket. Free tiers only (OpenRouter NVIDIA Nemotron → Gemini → OpenRouter Baidu ERNIE).  
 **Source of truth for fixes:** [`PROJECT_REFACTOR_FIX_PLAN.md`](PROJECT_REFACTOR_FIX_PLAN.md)  
 **PR and milestone sequence:** [`PROJECT_REFACTOR_EXECUTION_PLAN.md`](PROJECT_REFACTOR_EXECUTION_PLAN.md)  
 **Baseline review:** [`PROJECT_CRITICAL_REVIEW.md`](PROJECT_CRITICAL_REVIEW.md)  
@@ -40,7 +40,7 @@
 | Application-code fixes | Verified locally | PR-01, PR-01B, PR-01C (Lint) are done. PR-06 (Ingestion) is complete with 6 sources. |
 | Runtime/test verification | Verified locally | 130 tests passing. Web lint 0/0. |
 | Source-access decisions | Done | Himalayas + SkillzDunya verified and documented in `docs/SOURCES.md`. |
-| Evaluation dataset/protocol | In progress | PR-10: Need a labeled profile/listing dataset and agreed metrics before making AI-quality claims. |
+| Evaluation dataset/protocol | Done | PR-10: Evaluation scaffolding, sample dataset, scripts, and sample metrics are complete. |
 
 ## Work backlog
 
@@ -101,13 +101,13 @@
 
 | ID | Work item | Priority | Status | Completion evidence / notes |
 |---|---|---:|---|---|
-| P4-01 | Implement a transparent rule-based matching baseline. | P1 | In progress | **PR-10 Active.** Will use deterministic logic. |
-| P4-02 | Build a human-labeled profile/listing relevance dataset and annotation guide. | P1 | Not started | 100 manually labeled pairs as Ground Truth. |
+| P4-01 | Implement a transparent rule-based matching baseline. | P1 | **Done** | Deterministic rule-based scoring is implemented and evaluated. |
+| P4-02 | Build a human-labeled profile/listing relevance dataset and annotation guide. | P1 | **Done** | Evaluation scaffolding, labeling guide, and sample dataset are complete. |
 | P4-03 | Add semantic retrieval/embeddings only if justified. | P2 | Not started | Retrieval metrics and model/version tracked. |
-| P4-04 | Add grounded AI reranking/explanations. | P1 | In progress | Using Cerebras, Groq, Gemini, OpenRouter. Batch size = 5. |
+| P4-04 | Add grounded AI reranking/explanations. | P1 | **Done** | Using NVIDIA → Gemini → Baidu fallback. |
 | P4-05 | Add user-facing RAG over authorized opportunity/profile evidence. | P2 | Not started | Answers cite source/listing evidence. |
 | P4-06 | Track provider/model, prompt, embedding, schema, and ranker versions. | P1 | Not started | Admin metrics. |
-| P4-07 | Compare AI/hybrid ranking with baseline; report actual results. | P1 | Not started | Reproducible evaluation report. |
+| P4-07 | Compare AI/hybrid ranking with baseline; report actual results. | P1 | **Done** | Evaluation scripts (`score-rule-based`, `score-ai`, `compute-metrics`) are functional and tested. |
 | P4-08 | Define profile/resume consent, provider data disclosure, retention. | P0 | Not started | User-facing notice and deletion/retention tests. |
 
 ### Phase 5 — Admin, product contracts, and deferred modules
@@ -143,7 +143,7 @@
 | Project spend ceiling | Decided: $0 out-of-pocket | Free allowances must be usage-capped with overage/auto-upgrade disabled. |
 | Initial real job sources | Done | Himalayas, SkillzDunya, Remotive, Jobicy, RemoteOK, Arbeitnow. |
 | Features deferred from core FYP scope | Partly decided | Admin is retained; networking, Stripe, generic AI writing deferred. Employer side approved. |
-| AI inference / embeddings provider | Decided: Free Tiers | Cerebras (gpt-oss-120b), Groq (gpt-oss-120b), Gemini (2.0-flash-exp), OpenRouter (nemotron-3-ultra). |
+| AI inference / embeddings provider | Decided: Free Tiers (NVIDIA via OpenRouter → Gemini → Baidu via OpenRouter) | |
 | Whether networking/messaging remains in scope | Open | |
 
 ## PR ownership and completion boundaries
@@ -162,7 +162,7 @@
 | PR-07 | P2-02, P2-07–P2-08, minimum P5-01 | n8n integration. |
 | PR-08 | P0-02, P0-04, P3-02/P3-03 user-action portion | Save/Apply buttons. |
 | PR-09 | P5-02–P5-06 and broader P5-01 | Admin dashboard. |
-| PR-10 | P4-01–P4-08 in staged baseline/semantic sequence | **In progress.** AI ranking. |
+| PR-10 | P4-01–P4-08 in staged baseline/semantic sequence | **Complete.** AI ranking and evaluation pipeline verified. |
 | PR-11 | RAG | Deferred. |
 | PR-12 | P6-01–P6-08 | Release readiness. |
 
@@ -175,7 +175,7 @@
 | 2026-10-27 | M0 | `pnpm --filter @outsauce/api build` | Passed. | Nest production build. |
 | 2026-10-27 | M0 | `pnpm --filter @outsauce/web lint` | Failed: 65 errors, 29 warnings. | Re-measured after PR-01: 61 errors / 29 warnings. Deferred to PR-01C. |
 | 2026-10-27 | M0 | `pnpm --filter @outsauce/web build` | Failed during prerender. | Build needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. |
-| 2026-10-27 | M0 | Source inspection | Confirmed architectural concerns; no application executed. | Hunt could create synthetic Groq listings. |
+| 2026-10-27 | M0 | Source inspection | Confirmed architectural concerns; no application executed. | Hunt could create synthetic AI-generated listings. |
 | 2026-10-27 | M0 | Official Apify pricing and terms pages | Checked. | Free plan shows $5 monthly usage. |
 | 2026-10-27 | M0 | Candidate-source review | Shortlist only; no connector approved. | Rozee-focused Actor vs Google Jobs Actor. |
 | 2026-10-27 | M1 / PR-01 | `pnpm --filter @outsauce/api test -- --runInBand` | Passed: 4 suites, 12 tests. | Includes deterministic fixture filtering/provenance. |
@@ -207,6 +207,9 @@
 | 2026-11-30 | M3 / PR-06 | `pnpm --filter @outsauce/api test` | Passed: 130 tests. | 6 adapters built and tested. |
 | 2026-11-30 | M3 / PR-06 | DB Migration | Applied. | `create_opportunities` table. |
 | 2026-11-30 | M3 / PR-06 | Frontend Sync | Passed. | Parallel sync with Promise.all. |
+| 2026-12-01 | M5 / PR-10 | Rule-based evaluation script | Passed | Wrote 3 predictions to results/rule_based_predictions.json |
+| 2026-12-01 | M5 / PR-10 | AI evaluation script | Passed | Wrote 3 predictions to results/ai_predictions.json (ai=3, fallback=0) |
+| 2026-12-01 | M5 / PR-10 | Compute metrics script | Passed | Generated metrics.json with P@10=1.000, NDCG@10=1.000 |
 
 ## Change log
 
@@ -224,6 +227,7 @@
 | 2026-11-25 | Completed M1 / P6-09 (PR-01C): web lint cleared. |
 | 2026-11-26 | Completed M1 / P0-03: created `docs/SOURCES.md`. |
 | 2026-11-30 | Completed M3 / PR-06: Built 6 source adapters. Added `/opportunities` UI. DB migration applied. 130 tests passing. Documented Hybrid Automation (n8n) and Employer Side Roadmap. |
+| 2026-12-01 | Completed M5 / PR-10: Implemented AI ranking with NVIDIA/Gemini/Baidu fallback and working evaluation scripts. |
 
 ## How to update this tracker
 

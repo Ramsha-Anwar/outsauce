@@ -1,49 +1,72 @@
 import { Injectable } from '@nestjs/common';
-import { NormalizedOpportunity, UserRankingProfile, RankedOpportunity, RankingReason } from '@outsauce/shared';
+import type {
+  NormalizedOpportunity,
+  UserRankingProfile,
+  RankedOpportunity,
+  RankingReason,
+} from '@outsauce/shared';
 
-@Injectable()
 @Injectable()
 export class RuleBasedRankerService {
   /**
    * Deterministic scoring logic based on profile matching.
-   * Max score is 100.
+   * Max score is 100. Never returns null / undefined / negative.
    */
   score(
     profile: UserRankingProfile,
     opportunity: NormalizedOpportunity,
   ): RankedOpportunity {
-    let score = 0;
+    let total = 0;
     const reasons: RankingReason[] = [];
 
     // 1. Skills Match (Max 40 points)
     if (profile.skills && profile.skills.length > 0) {
-      const jobText = `${opportunity.title} ${opportunity.descriptionExcerpt || ''}`.toLowerCase();
+      const jobText = `${opportunity.title} ${
+        opportunity.descriptionExcerpt ?? ''
+      } ${(opportunity.categories ?? []).join(' ')}`.toLowerCase();
+
       const matchedSkills = profile.skills.filter((skill) =>
         jobText.includes(skill.toLowerCase()),
       );
 
       if (matchedSkills.length > 0) {
         const skillScore = Math.min(matchedSkills.length * 10, 40);
-        score += skillScore;
+        total += skillScore;
         reasons.push({
           field: 'skills',
-          detail: `Matched ${matchedSkills.length} skills (${matchedSkills.join(', ')})`,
+          detail: `Matched ${matchedSkills.length} skills (${matchedSkills.join(
+            ', ',
+          )})`,
           weight: skillScore,
         });
       }
     }
 
     // 2. Location Match (Max 20 points)
-    if (profile.location && opportunity.location) {
+    if (profile.location) {
       const isRemote = opportunity.workMode === 'remote';
-      const isSameLocation = opportunity.location.toLowerCase().includes(profile.location.toLowerCase());
+      const locationLower = profile.location.toLowerCase();
+      const isSameLocation =
+        !!opportunity.location &&
+        opportunity.location.toLowerCase().includes(locationLower);
+      const isInRemoteRegions = (opportunity.remoteRegions ?? []).some((r) =>
+        r.toLowerCase().includes(locationLower),
+      );
 
-      if (isRemote) {
-        score += 20;
-        reasons.push({ field: 'location', detail: 'Remote job (location independent)', weight: 20 });
+      if (isRemote && (isInRemoteRegions || !opportunity.remoteRegions?.length)) {
+        total += 20;
+        reasons.push({
+          field: 'location',
+          detail: 'Remote job (location independent)',
+          weight: 20,
+        });
       } else if (isSameLocation) {
-        score += 20;
-        reasons.push({ field: 'location', detail: `Matched location: ${opportunity.location}`, weight: 20 });
+        total += 20;
+        reasons.push({
+          field: 'location',
+          detail: `Matched location: ${opportunity.location}`,
+          weight: 20,
+        });
       }
     }
 
@@ -53,28 +76,41 @@ export class RuleBasedRankerService {
         opportunity.title.toLowerCase().includes(role.toLowerCase()),
       );
       if (matchedRole) {
-        score += 20;
-        reasons.push({ field: 'title', detail: `Matched target role: ${matchedRole}`, weight: 20 });
+        total += 20;
+        reasons.push({
+          field: 'title',
+          detail: `Matched target role: ${matchedRole}`,
+          weight: 20,
+        });
       }
     }
 
-    // 4. Freshness (Max 10 points) - Job is less than 7 days old
+    // 4. Freshness (Max 10 points)
     if (opportunity.publishedAt) {
-      const daysOld = (new Date().getTime() - new Date(opportunity.publishedAt).getTime()) / (1000 * 3600 * 24);
-      if (daysOld <= 7) {
-        score += 10;
-        reasons.push({ field: 'freshness', detail: 'Recently posted (less than 7 days)', weight: 10 });
+      const daysOld =
+        (Date.now() - new Date(opportunity.publishedAt).getTime()) /
+        (1000 * 3600 * 24);
+      if (daysOld >= 0 && daysOld <= 7) {
+        total += 10;
+        reasons.push({
+          field: 'freshness',
+          detail: 'Recently posted (less than 7 days)',
+          weight: 10,
+        });
       }
     }
 
-    // 5. Salary Info (Max 10 points) - Just for having salary info
-    if (opportunity.salaryMin || opportunity.salaryMax) {
-      score += 10;
-      reasons.push({ field: 'salary', detail: 'Salary information is available', weight: 10 });
+    // 5. Salary Info (Max 10 points)
+    if (opportunity.salaryMin != null || opportunity.salaryMax != null) {
+      total += 10;
+      reasons.push({
+        field: 'salary',
+        detail: 'Salary information is available',
+        weight: 10,
+      });
     }
 
-    // Ensure score doesn't exceed 100
-    const finalScore = Math.min(score, 100);
+    const finalScore = Math.max(0, Math.min(total, 100));
 
     return {
       opportunityId: opportunity.externalId,

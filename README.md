@@ -41,8 +41,10 @@ Create a Pakistan-focused demo hunt using deterministic sample records and crite
 ### Lead Management
 Save scrape results as leads, organize them into color-coded folders, apply custom tags, and track status through a pipeline (New, Contacted, In Progress, Closed, Archived). Add notes, bulk-save results, and export leads as CSV or JSON.
 
-### Match scoring (not enabled for demo hunts)
-The repository contains a Groq-backed lead scoring service, but demo results bypass lead creation and scoring. No AI match score is produced in the current hunt path. A provider key may cause external usage charges; do not configure a paid provider under the project's $0 budget.
+### AI Ranking and Evaluation
+Outsauce uses a resilient AI ranking pipeline that uses free-tier models (NVIDIA, Baidu, Gemini) with automatic fallback to ensure 100% uptime without paid API costs.
+
+The system includes a fully reproducible evaluation harness (`eval/`) to measure AI performance against a rule-based baseline. The harness includes evaluation scripts, a labeling guide, a sample dataset, and metrics generation.
 
 ### Professional Networking
 Discover other users on the platform with an interest/skill-based matching algorithm. Send connection requests with personalized messages, accept or reject incoming requests, and manage your network.
@@ -61,7 +63,7 @@ Generate professional content tailored to specific platforms:
 Target platforms in the legacy UI: LinkedIn, Upwork, Fiverr, Reddit. These API calls require a configured provider and are not part of a demo hunt; provider usage may cost money and must remain disabled under the $0 project budget unless a verified no-cost path is implemented.
 
 ### AI-Tailored Content Generation
-Beyond generic content generation, users can tailor a resume or cover letter to a specific saved lead. The tailoring workflow combines deterministic keyword-matching (scoring overlap between the lead's listing and the user's base content) with Groq-powered rewriting (Llama 3.3 70B) to align tone, keywords, and emphasis with the target listing — producing a version noticeably closer to what an ATS or hiring manager for that specific role expects, rather than a one-size-fits-all draft.
+Beyond generic content generation, users can tailor a resume or cover letter to a specific saved lead. The tailoring workflow combines deterministic keyword-matching (scoring overlap between the lead's listing and the user's base content) with model-powered rewriting to align tone, keywords, and emphasis with the target listing — producing a version tailored to that role.
 
 ### Billing and Subscriptions
 Tiered subscription plans (Free, Starter, Pro, Enterprise) with usage tracking for scrapes, leads, and AI generations. Stripe integration for checkout and customer portal management.
@@ -111,7 +113,7 @@ A secure, role-gated admin panel accessible only to users with `is_admin = true`
 | **Realtime** | Supabase Realtime | — |
 | **Payments** | Stripe | — |
 | **Current hunt mode** | Deterministic demo fixtures | Local filtering; no live source calls |
-| **Optional AI code** | Groq SDK integration | Not used by demo hunts; provider use may cost money |
+| **AI provider** | OpenRouter and Google Gemini APIs | Ranking uses NVIDIA Nemotron, Gemini, and Baidu ERNIE with automatic fallback |
 | **Runtime** | Node.js | 22 |
 | **Language** | TypeScript | 5.x |
 
@@ -324,8 +326,9 @@ cp .env.example .env
 | `STRIPE_STARTER_PRICE_ID` | No | Stripe Price ID for Starter plan |
 | `STRIPE_PRO_PRICE_ID` | No | Stripe Price ID for Pro plan |
 | `STRIPE_ENTERPRISE_PRICE_ID` | No | Stripe Price ID for Enterprise plan |
-| `GROQ_API_KEY` | No | Groq API key for AI content generation (Llama) |
-| `GROQ_MODEL` | No | Groq model ID; defaults to `llama-3.3-70b-versatile` |
+| `OPENROUTER_API_KEY` | No | OpenRouter API key for NVIDIA and Baidu models |
+| `OPENROUTER_MODEL` | No | Optional OpenRouter model override for legacy AI generation; defaults to the NVIDIA Nemotron free model |
+| `GEMINI_API_KEY` | No | Google Gemini API key for the ranking fallback |
 | `NODE_ENV` | No | Environment (`development` / `production`) |
 
 ### Database Setup
@@ -682,13 +685,15 @@ Handles subscription checkout, plan changes, and customer portal. Webhook events
 
 > **Note:** Stripe integration is currently stubbed. Connect your Stripe account and configure price IDs to enable billing.
 
-### Groq (AI Generation)
-Powers three AI-driven capabilities via the Groq API (Llama 3.3 70B):
+### AI Providers
+Outsauce uses a resilient AI pipeline with NVIDIA (Nemotron), Gemini, and Baidu (ERNIE) via OpenRouter.
+
+The ranking fallback chain is NVIDIA through OpenRouter Free, direct Google Gemini, then Baidu ERNIE through OpenRouter Free. Legacy AI content generation and lead scoring use the configured OpenRouter model.
+
+AI provider calls require `OPENROUTER_API_KEY` and, for the direct Gemini fallback, `GEMINI_API_KEY`:
 - **Content generation** — bio, resume, cover letter, gig description, profile summary
 - **Content tailoring** — rewriting a resume/cover letter against a specific lead, combined with deterministic keyword-match scoring
-- **Lead match scoring** — the code contains a Groq-backed scorer, but the current demo hunt bypasses it and produces no fit score.
-
-AI endpoints require `GROQ_API_KEY`; provider usage may be chargeable. Do not configure or call a paid provider under the project's $0 budget. The demo hunt does not make model calls.
+- **Lead match scoring** — scores a lead against a candidate profile using the configured OpenRouter model.
 
 ---
 

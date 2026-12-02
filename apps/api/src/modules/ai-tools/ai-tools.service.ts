@@ -1,4 +1,3 @@
-import Groq from 'groq-sdk';
 import {
   ForbiddenException,
   Injectable,
@@ -18,7 +17,7 @@ const AI_GENERATION_LIMITS: Record<string, number> = {
   enterprise: -1,
 };
 
-const DEFAULT_MODEL = 'llama-3.3-70b-versatile';
+const DEFAULT_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
 const MAX_TOKENS = 4096;
 
 type ToolType = GenerateInput['tool_type'];
@@ -90,24 +89,20 @@ const PLATFORM_GUIDANCE: Record<TargetPlatform, string> = {
 @Injectable()
 export class AiToolsService {
   private readonly logger = new Logger(AiToolsService.name);
-  private readonly groq: Groq | null;
+  private readonly openRouterKey: string | null;
   private readonly model: string;
 
   constructor(
     private readonly supabaseService: SupabaseService,
     private readonly configService: ConfigService,
   ) {
-    const apiKey = this.configService.get<string>('GROQ_API_KEY');
-    const modelEnv = this.configService.get<string>('GROQ_MODEL');
+    const apiKey = this.configService.get<string>('OPENROUTER_API_KEY');
+    const modelEnv = this.configService.get<string>('OPENROUTER_MODEL');
     this.model = modelEnv && modelEnv.trim().length > 0 ? modelEnv.trim() : DEFAULT_MODEL;
+    this.openRouterKey = apiKey ?? null;
 
     if (!apiKey) {
-      this.logger.warn(
-        'GROQ_API_KEY is not set — AI generation requests will return 503 until it is configured.',
-      );
-      this.groq = null;
-    } else {
-      this.groq = new Groq({ apiKey });
+      this.logger.warn('OPENROUTER_API_KEY is not set — AI generation requests will return 503 until configured.');
     }
   }
 
@@ -136,7 +131,7 @@ export class AiToolsService {
       );
     }
 
-    const generatedText = await this.callGroq(input);
+    const generatedText = await this.callOpenRouter(input);
 
     const { data: generation, error: genError } = await sb
       .from('ai_generations')
@@ -162,10 +157,10 @@ export class AiToolsService {
     return generation;
   }
 
-  private async callGroq(input: GenerateInput): Promise<string> {
-    if (!this.groq) {
+  private async callOpenRouter(input: GenerateInput): Promise<string> {
+    if (!this.openRouterKey) {
       throw new ServiceUnavailableException(
-        'AI generation is not configured. Set GROQ_API_KEY to enable it.',
+        'AI generation is not configured. Set OPENROUTER_API_KEY to enable it.',
       );
     }
 
@@ -176,16 +171,13 @@ export class AiToolsService {
     const userPrompt = `Generate a ${input.tool_type.replace(/_/g, ' ')} using the following input. Use only the facts provided — do not invent experience, employers, dates, or metrics.\n\nInput:\n${JSON.stringify(input.input_data, null, 2)}${platformLine}`;
 
     try {
-      const response = await this.groq.chat.completions.create({
-        model: this.model,
-        max_tokens: MAX_TOKENS,
-        messages: [
+      const text = await this.requestOpenRouterText(
+        [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },
         ],
-      });
-
-      const text = response.choices[0]?.message?.content?.trim();
+        MAX_TOKENS,
+      );
 
       if (!text) {
         throw new InternalServerErrorException(
@@ -195,9 +187,40 @@ export class AiToolsService {
 
       return text;
     } catch (err) {
-      this.logger.error(`Groq API error: ${err instanceof Error ? err.message : err}`);
+      this.logger.error(`OpenRouter API error: ${err instanceof Error ? err.message : err}`);
       throw new InternalServerErrorException('AI generation failed.');
     }
+  }
+
+  private async requestOpenRouterText(
+    messages: Array<{ role: 'system' | 'user'; content: string }>,
+    maxTokens: number,
+  ): Promise<string> {
+    if (!this.openRouterKey) {
+      throw new ServiceUnavailableException(
+        'AI generation is not configured. Set OPENROUTER_API_KEY to enable it.',
+      );
+    }
+    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${this.openRouterKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ model: this.model, max_tokens: maxTokens, messages }),
+    });
+    if (!response.ok) {
+      const body = await response.text().catch(() => '');
+      throw new Error(`OpenRouter HTTP ${response.status}: ${body.slice(0, 200)}`);
+    }
+    const data = (await response.json()) as {
+      choices?: Array<{ message?: { content?: string | null } }>;
+    };
+    const text = data.choices?.[0]?.message?.content?.trim();
+    if (!text) {
+      throw new InternalServerErrorException('AI generation returned an empty response.');
+    }
+    return text;
   }
 
   async getHistory(
@@ -252,9 +275,9 @@ export class AiToolsService {
       );
     }
 
-    if (!this.groq) {
+    if (!this.openRouterKey) {
       throw new ServiceUnavailableException(
-        'AI generation is not configured. Set GROQ_API_KEY to enable it.',
+        'AI generation is not configured. Set OPENROUTER_API_KEY to enable it.',
       );
     }
 
@@ -270,13 +293,10 @@ export class AiToolsService {
     );
 
     try {
-      const response = await this.groq.chat.completions.create({
-        model: this.model,
-        max_tokens: 1024,
-        messages: [{ role: 'user', content: prompt }],
-      });
-
-      const message = response.choices[0]?.message?.content?.trim();
+      const message = await this.requestOpenRouterText(
+        [{ role: 'user', content: prompt }],
+        1024,
+      );
       if (!message) {
         throw new InternalServerErrorException('Failed to generate outreach content');
       }

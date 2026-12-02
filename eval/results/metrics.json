@@ -1,0 +1,76 @@
+{
+  "generatedAt": "2026-12-02T09:43:33.138Z",
+  "split": "test",
+  "datasetSize": 75,
+  "rule_based": {
+    "system": "rule_based",
+    "split": "test",
+    "totalPairs": 75,
+    "totalUsers": 2,
+    "precisionAt10": 0.25,
+    "ndcgAt10": 0.8975782711118195,
+    "labelAgreement": 0.9333333333333333,
+    "rankingAgreement": 0.45631838930674556,
+    "labelDistribution": {
+      "0": 33,
+      "1": 37,
+      "2": 0,
+      "3": 5
+    },
+    "perUser": [
+      {
+        "userId": "mid_data",
+        "precisionAt10": 0.1,
+        "ndcgAt10": 0.8634306045248443,
+        "labelAgreement": 0.9736842105263158,
+        "spearman": 0.31473384108490365
+      },
+      {
+        "userId": "mid_fullstack",
+        "precisionAt10": 0.4,
+        "ndcgAt10": 0.9317259376987947,
+        "labelAgreement": 0.8918918918918919,
+        "spearman": 0.5979029375285875
+      }
+    ]
+  },
+  "ai": {
+    "system": "ai",
+    "split": "test",
+    "totalPairs": 75,
+    "totalUsers": 2,
+    "precisionAt10": 0.2,
+    "ndcgAt10": 0.8093907065962884,
+    "labelAgreement": 0.96,
+    "rankingAgreement": 0.5939702209000314,
+    "labelDistribution": {
+      "0": 33,
+      "1": 37,
+      "2": 0,
+      "3": 5
+    },
+    "perUser": [
+      {
+        "userId": "mid_data",
+        "precisionAt10": 0.1,
+        "ndcgAt10": 0.9591526405587167,
+        "labelAgreement": 0.9736842105263158,
+        "spearman": 0.43918668813078626
+      },
+      {
+        "userId": "mid_fullstack",
+        "precisionAt10": 0.3,
+        "ndcgAt10": 0.6596287726338602,
+        "labelAgreement": 0.9459459459459459,
+        "spearman": 0.7487537536692765
+      }
+    ]
+  },
+  "deltas": {
+    "precisionAt10": -0.04999999999999999,
+    "ndcgAt10": -0.08818756451553111,
+    "labelAgreement": 0.026666666666666616,
+    "rankingAgreement": 0.1376518315932858
+  },
+  "warnings": []
+}

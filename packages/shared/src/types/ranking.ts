@@ -7,11 +7,21 @@ export interface RankingReason {
 }
 
 export interface RankedOpportunity {
+  /**
+   * Identifier used to match a score back to its job.
+   * Equals `NormalizedOpportunity.externalId` (source-native id).
+   * Not the database UUID — that lives on OpportunityRow.id.
+   */
   opportunityId: string;
   score: number;
   reasons: RankingReason[];
   method: RankingMethod;
-  modelVersion: string | null;
+  /**
+   * Provider/model string, e.g. 'openrouter/nvidia/nemotron-3-ultra-550b-a55b:free',
+   * 'gemini/gemini-1.5-flash', 'baseline-v1'.
+   * Needed for PR-10 evaluation traceability (fix-plan P4-06).
+   */
+  modelVersion: string;
   scoredAt: string;
 }
 

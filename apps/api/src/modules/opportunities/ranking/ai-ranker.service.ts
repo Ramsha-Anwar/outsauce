@@ -1,136 +1,274 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { NormalizedOpportunity, UserRankingProfile, RankedOpportunity } from '@outsauce/shared';
+import { z } from 'zod';
+import type {
+  NormalizedOpportunity,
+  UserRankingProfile,
+  RankedOpportunity,
+} from '@outsauce/shared';
+
+const aiScoreItemSchema = z.object({
+  id: z.string(),
+  score: z.number(),
+  reasons: z
+    .array(
+      z.object({
+        field: z.string(),
+        detail: z.string(),
+        weight: z.number().optional().default(0),
+      }),
+    )
+    .default([]),
+});
+
+const aiResponseSchema = z.array(aiScoreItemSchema);
+
+type AiScoreItem = z.infer<typeof aiScoreItemSchema>;
+
+// Provider 1: NVIDIA (via OpenRouter)
+const MODEL_NVIDIA = 'openrouter/nvidia/nemotron-3-ultra-550b-a55b:free';
+// Provider 2: Gemini (Direct Google API)
+const MODEL_GEMINI = 'gemini/gemini-1.5-flash';
+// Provider 3: Baidu (via OpenRouter)
+const MODEL_BAIDU = 'openrouter/baidu/ernie-5.5-flash-preview:free';
 
 @Injectable()
 export class AiRankerService {
   private readonly logger = new Logger(AiRankerService.name);
 
-  private readonly cerebrasKey = process.env.CEREBRAS_API_KEY;
-  private readonly groqKey = process.env.GROQ_API_KEY;
   private readonly geminiKey = process.env.GEMINI_API_KEY;
+  private readonly openRouterKey = process.env.OPENROUTER_API_KEY;
 
-  async scoreBatch(profile: UserRankingProfile, opportunities: NormalizedOpportunity[]): Promise<RankedOpportunity[]> {
+  private readonly batchSize = 5;
+  private readonly interBatchDelayMs = 1000;
+
+  async scoreBatch(
+    profile: UserRankingProfile,
+    opportunities: NormalizedOpportunity[],
+  ): Promise<RankedOpportunity[]> {
+    if (!opportunities.length) return [];
+
     const results: RankedOpportunity[] = [];
-    for (let i = 0; i < opportunities.length; i += 5) {
-      const batch = opportunities.slice(i, i + 5);
+    for (let i = 0; i < opportunities.length; i += this.batchSize) {
+      const batch = opportunities.slice(i, i + this.batchSize);
       const batchResults = await this.processSingleBatch(profile, batch);
       results.push(...batchResults);
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      if (i + this.batchSize < opportunities.length) {
+        await new Promise((r) => setTimeout(r, this.interBatchDelayMs));
+      }
     }
     return results;
   }
 
-  private async processSingleBatch(profile: UserRankingProfile, batch: NormalizedOpportunity[]): Promise<RankedOpportunity[]> {
+  private async processSingleBatch(
+    profile: UserRankingProfile,
+    batch: NormalizedOpportunity[],
+  ): Promise<RankedOpportunity[]> {
     const prompt = this.buildPrompt(profile, batch);
-    let aiResponseText = '';
 
+    let responseText: string;
+    let modelVersion: string;
+
+    // 1. NVIDIA (via OpenRouter Free)
     try {
-      aiResponseText = await this.callCerebras(prompt);
+      responseText = await this.callOpenRouter(prompt, 'nvidia/nemotron-3-ultra-550b-a55b:free');
+      modelVersion = MODEL_NVIDIA;
     } catch (e) {
-      this.logger.warn(`Cerebras failed, trying Groq...`);
+      this.logger.warn(`NVIDIA failed (${(e as Error).message}), trying Gemini...`);
+      
+      // 2. GEMINI (Direct API)
       try {
-        aiResponseText = await this.callGroq(prompt);
+        responseText = await this.callGemini(prompt);
+        modelVersion = MODEL_GEMINI;
       } catch (e2) {
-        this.logger.warn(`Groq failed, trying Gemini...`);
+        this.logger.warn(`Gemini failed (${(e2 as Error).message}), trying Baidu...`);
+        
+        // 3. BAIDU (via OpenRouter Free)
         try {
-          aiResponseText = await this.callGemini(prompt);
+          responseText = await this.callOpenRouter(prompt, 'baidu/ernie-5.5-flash-preview:free');
+          modelVersion = MODEL_BAIDU;
         } catch (e3) {
-          return this.fallbackResponse(batch);
+          this.logger.error(
+            `All AI providers failed (last: ${(e3 as Error).message}). ` +
+              `Returning empty batch so caller can use rule-based fallback.`,
+          );
+          return [];
         }
       }
     }
 
-    return this.parseAiResponse(aiResponseText, batch);
+    return this.parseAiResponse(responseText, batch, modelVersion);
   }
 
-  private buildPrompt(profile: UserRankingProfile, batch: NormalizedOpportunity[]): string {
-    return `
-You are an expert technical recruiter. Score how well the following job opportunities match the user's profile.
-Return ONLY a JSON array of objects. Do not include markdown formatting or extra text.
+  private buildPrompt(
+    profile: UserRankingProfile,
+    batch: NormalizedOpportunity[],
+  ): string {
+    const jobs = batch.map((j) => ({
+      id: j.externalId,
+      title: j.title,
+      company: j.companyName,
+      location: j.location,
+      remoteRegions: j.remoteRegions,
+      categories: j.categories,
+      seniority: j.seniority,
+      salary:
+        j.salaryMin != null || j.salaryMax != null
+          ? `${j.salaryCurrency ?? ''} ${j.salaryMin ?? '?'} - ${
+              j.salaryMax ?? '?'
+            } ${j.salaryPeriod}`
+          : null,
+      description: (j.descriptionExcerpt ?? '').slice(0, 400) || null,
+      publishedAt: j.publishedAt,
+    }));
+
+    return `You are an expert technical recruiter. Score how well each job matches the user's profile.
 
 USER PROFILE:
-- Skills: ${profile.skills?.join(', ') || 'None'}
+- Skills: ${profile.skills?.join(', ') || 'None specified'}
 - Target Roles: ${profile.targetRoles?.join(', ') || 'Any'}
 - Location: ${profile.location || 'Any'}
+- Bio: ${profile.bio?.slice(0, 200) || 'None'}
 
-JOBS TO SCORE:
-${JSON.stringify(batch.map(j => ({ id: j.externalId, title: j.title, location: j.location })), null, 2)}
+JOBS:
+${JSON.stringify(jobs, null, 2)}
 
-Return JSON format exactly like this:
-[
-  {
-    "id": "job_external_id",
-    "score": 85,
-    "reasons": [
-      { "field": "skills", "detail": "Strong match on React", "weight": 40 }
-    ]
+Scoring rubric (total 0-100):
+- Skills match: 0-40
+- Role/title match: 0-20
+- Location eligibility: 0-20
+- Seniority fit: 0-10
+- Freshness: 0-10
+
+Return format exactly like this as a JSON object:
+{ "results": [{"id": "<job id from JOBS>", "score": <0-100>, "reasons": [{"field": "skills", "detail": "why", "weight": <0-40>}]}] }`;
   }
-]
-`;
-  }
 
-  private parseAiResponse(responseText: string, batch: NormalizedOpportunity[]): RankedOpportunity[] {
+  private parseAiResponse(
+    responseText: string,
+    batch: NormalizedOpportunity[],
+    modelVersion: string,
+  ): RankedOpportunity[] {
+    const cleanJson = responseText
+      .replace(/```json/gi, '')
+      .replace(/```/g, '')
+      .trim();
+
+    let parsed: unknown;
     try {
-      const cleanJson = responseText.replace(/```json/g, '').replace(/```/g, '').trim();
-      const parsed = JSON.parse(cleanJson);
-      return parsed.map((item: any) => ({
+      parsed = JSON.parse(cleanJson);
+    } catch (err) {
+      this.logger.error(
+        `Failed to parse AI JSON from ${modelVersion}: ${(err as Error).message}`,
+      );
+      return [];
+    }
+
+    let dataToValidate = parsed;
+    if (!Array.isArray(parsed) && typeof parsed === 'object' && parsed !== null) {
+      const possibleArray = Object.values(parsed).find((val) => Array.isArray(val));
+      if (possibleArray) {
+        dataToValidate = possibleArray;
+      }
+    }
+
+    if (Array.isArray(dataToValidate)) {
+      dataToValidate = dataToValidate.filter(
+        (item) => item && typeof item === 'object' && 'id' in item && 'score' in item,
+      );
+    }
+
+    const validated = aiResponseSchema.safeParse(dataToValidate);
+    if (!validated.success) {
+      this.logger.error(
+        `AI response failed schema validation from ${modelVersion}: ` +
+          JSON.stringify(validated.error.issues),
+      );
+      return [];
+    }
+
+    const validIds = new Set(batch.map((j) => j.externalId));
+    const scored = validated.data
+      .filter((item: AiScoreItem) => validIds.has(item.id))
+      .map<RankedOpportunity>((item) => ({
         opportunityId: item.id,
-        score: Math.min(Math.max(item.score || 0, 0), 100),
-        reasons: item.reasons || [],
-        method: 'ai' as const,
-        modelVersion: 'gpt-oss-120b',
+        score: Math.max(0, Math.min(item.score, 100)),
+        reasons: item.reasons,
+        method: 'ai',
+        modelVersion,
         scoredAt: new Date().toISOString(),
       }));
-    } catch (error) {
-      this.logger.error(`Failed to parse AI JSON`);
-      return this.fallbackResponse(batch);
-    }
+
+    return scored;
   }
 
-  private fallbackResponse(batch: NormalizedOpportunity[]): RankedOpportunity[] {
-    return batch.map(job => ({
-      opportunityId: job.externalId,
-      score: 50,
-      reasons: [{ field: 'error', detail: 'AI failed', weight: 0 }],
-      method: 'fallback' as const,
-      modelVersion: 'error',
-      scoredAt: new Date().toISOString()
-    }));
-  }
-
-  private async callCerebras(prompt: string): Promise<string> {
-    if (!this.cerebrasKey) throw new Error('No Cerebras Key');
-    const res = await fetch('https://api.cerebras.ai/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${this.cerebrasKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'gpt-oss-120b', messages: [{ role: 'user', content: prompt }], temperature: 0.1 }),
-    });
-    if (!res.ok) throw new Error(await res.text());
-    const data = await res.json();
-    return data.choices[0].message.content;
-  }
-
-  private async callGroq(prompt: string): Promise<string> {
-    if (!this.groqKey) throw new Error('No Groq Key');
-    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${this.groqKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'openai/gpt-oss-120b', messages: [{ role: 'user', content: prompt }], temperature: 0.1 }),
-    });
-    if (!res.ok) throw new Error(await res.text());
-    const data = await res.json();
-    return data.choices[0].message.content;
-  }
+  // ---------- providers ----------
 
   private async callGemini(prompt: string): Promise<string> {
-    if (!this.geminiKey) throw new Error('No Gemini Key');
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=${this.geminiKey}`, {
+    if (!this.geminiKey) throw new Error('GEMINI_API_KEY is not set');
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${this.geminiKey}`;
+    const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1 } }),
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.1,
+          responseMimeType: 'application/json',
+        },
+      }),
     });
-    if (!res.ok) throw new Error(await res.text());
-    const data = await res.json();
-    return data.candidates[0].content.parts[0].text;
+    if (!res.ok) throw await this.httpError('gemini', res);
+    const data = (await res.json()) as {
+      candidates: Array<{ content: { parts: Array<{ text: string }> } }>;
+    };
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) throw new Error('Empty response from gemini');
+    return text;
+  }
+
+  private async callOpenRouter(prompt: string, modelName: string): Promise<string> {
+    if (!this.openRouterKey) throw new Error('OPENROUTER_API_KEY is not set');
+    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${this.openRouterKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: modelName,
+        messages: [
+          { 
+            role: 'system', 
+            content: 'You are a strict JSON API. Output valid JSON matching the requested schema exactly. No markdown, no explanations.' 
+          },
+          { role: 'user', content: prompt }
+        ],
+        temperature: 0.1,
+      }),
+    });
+    if (!res.ok) throw await this.httpError('openrouter', res);
+    const data = (await res.json()) as {
+      choices: Array<{ message: { content: string } }>;
+    };
+    const content = data.choices?.[0]?.message?.content;
+    if (!content) throw new Error('Empty response from openrouter');
+    return content;
+  }
+
+  private async httpError(
+    provider: string,
+    res: Response,
+  ): Promise<Error & { status: number; retryAfterMs?: number }> {
+    const body = await res.text().catch(() => '');
+    const retryAfter = res.headers.get('retry-after');
+    const err = new Error(
+      `${provider} HTTP ${res.status}: ${body.slice(0, 200)}`,
+    ) as Error & { status: number; retryAfterMs?: number };
+    err.status = res.status;
+    if (retryAfter) {
+      const seconds = parseInt(retryAfter, 10);
+      if (!Number.isNaN(seconds)) err.retryAfterMs = seconds * 1000;
+    }
+    return err;
   }
 }

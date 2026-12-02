@@ -4,7 +4,7 @@
 
 This is a skeptical examiner's review of the repository as checked in. It assesses the product problem, feature coherence, technical flow, data correctness, security, implementation evidence, and FYP suitability. It is intentionally critical, but findings distinguish directly verified code behavior from questions that require the team to provide evidence.
 
-**Execution disclaimer:** This review is based on source, SQL, deployment configuration, and project documentation. I did not install dependencies, run the services, inspect a live Supabase instance, exercise Stripe/n8n/Groq, or test the UI. Where I say “does not work” below, that means the checked-in code/configuration has a concrete contract failure or a path that cannot complete as written; it is not a claim that I personally reproduced it at runtime.
+**Execution disclaimer:** This review is based on source, SQL, deployment configuration, and project documentation. I did not install dependencies, run the services, inspect a live Supabase instance, exercise Stripe/n8n/AI providers, or test the UI. Where I say “does not work” below, that means the checked-in code/configuration has a concrete contract failure or a path that cannot complete as written; it is not a claim that I personally reproduced it at runtime.
 
 ## Examiner's verdict
 
@@ -81,7 +81,7 @@ Usage is represented by monthly counters in `usage`, event rows in `usage_events
 
 ### External integration boundary is not reproducible
 
-The n8n workflow is pivotal but absent. Stripe setup depends on external price IDs and webhook registration. Groq/Apify keys are not wired consistently in deployment. These are not optional peripherals if the feature claims depend on them; they define system behavior. A final-year project should provide versioned integration configurations or clear mocked/demo boundaries and reproducible setup steps.
+The n8n workflow is pivotal but absent. Stripe setup depends on external price IDs and webhook registration. AI-provider/Apify keys are not wired consistently in deployment. These are not optional peripherals if the feature claims depend on them; they define system behavior. A final-year project should provide versioned integration configurations or clear mocked/demo boundaries and reproducible setup steps.
 
 ### Cancellation/retries and asynchronous work lack robust semantics
 
@@ -94,7 +94,7 @@ These are concrete issues visible in source/configuration. They should be treate
 ### Configuration makes a clean setup doubtful
 
 - API `SupabaseService` requires `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (`apps/api/src/supabase/supabase.service.ts`). Root `.env.example` supplies `NEXT_PUBLIC_SUPABASE_URL` but not `SUPABASE_URL`, so copying the template literally can leave API bootstrap without a required variable.
-- Active AI services use `GROQ_API_KEY` and `GROQ_MODEL`. `.env.example` advertises Gemini (`GEMINI_API_KEY`), while `docker-compose.yml` passes Anthropic variables. The current Docker API environment does not pass `GROQ_API_KEY`; local fallback hunts and AI generation will be unavailable unless separately configured.
+- Active AI services use `OPENROUTER_API_KEY`, with `GEMINI_API_KEY` for direct Gemini fallback. `docker-compose.yml` passes Anthropic variables. Verify that deployment environments pass the OpenRouter and Gemini keys required by ranking and AI generation.
 - Stripe service reads `STRIPE_PRICE_STARTER`, `STRIPE_PRICE_PRO`, and `STRIPE_PRICE_ENTERPRISE`; `.env.example` gives `STRIPE_STARTER_PRICE_ID` etc. The checkout then rejects missing price IDs. Compose uses the service's `STRIPE_PRICE_*` spelling, but users following the template will not.
 - `DEPLOY.md` refers to `.env.production.example`, which is not in the tracked file inventory.
 
@@ -145,8 +145,8 @@ An examiner will ask: What did the team build beyond sending a prompt to a hoste
 This is not a compliance certification, but the following are essential FYP design questions:
 
 - What is the legal and platform-policy basis for collecting LinkedIn, Upwork and Fiverr listings? Which official APIs or approved datasets are used? Is user-agent scraping or an n8n actor used? How are rate limits, access controls and takedown requests handled?
-- Are profile/resume contents sent to Groq or other model providers? What user notice and consent is given? What retention/deletion does the provider apply? The code persists raw generation `input_data` in `ai_generations`.
-- Do account deletion cascades cover all user-owned data and external provider state? Supabase foreign keys cascade many records, but Stripe customer/subscription cleanup and email/Groq history implications need explicit consideration.
+- Are profile/resume contents sent to external model providers? What user notice and consent is given? What retention/deletion does the provider apply? The code persists raw generation `input_data` in `ai_generations`.
+- Do account deletion cascades cover all user-owned data and external provider state? Supabase foreign keys cascade many records, but Stripe customer/subscription cleanup and email/provider history implications need explicit consideration.
 - Is contact inbox data truly admin-only at the database layer? Current SQL policy suggests no.
 - Are conversation Broadcast topics private and authorized? Current sender explicitly sets `private: false`.
 - Are email messages HTML-escaped? User text is directly interpolated into markup.
@@ -217,7 +217,7 @@ Stripe, notifications, admin CRUD, contact mail, themes, and animation consume s
 15. Does the score use the resume/profile a user entered in settings? Trace the exact row and fields.
 16. What is the false-positive/false-negative rate on a labeled sample? How many users rated the results?
 17. How do you prevent invented facts, and how do you disclose model-generated or inferred fields?
-18. Which provider is used in production: Groq, Gemini, or Anthropic? Where are keys configured? What happens on quota/rate failures?
+18. Which provider is used in production: OpenRouter, Gemini, or Anthropic? Where are keys configured? What happens on quota/rate failures?
 
 ### Data design, security and correctness
 

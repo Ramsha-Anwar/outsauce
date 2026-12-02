@@ -1,0 +1,682 @@
+{
+  "generatedAt": "2026-12-02T09:43:29.345Z",
+  "splitFilter": "test",
+  "system": "ai",
+  "predictions": [
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_426",
+      "score": 30,
+      "rank": 12,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:32:01.280Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_428",
+      "score": 25,
+      "rank": 20,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:32:01.281Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_430",
+      "score": 20,
+      "rank": 26,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:32:01.281Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_432",
+      "score": 5,
+      "rank": 38,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:32:01.281Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_434",
+      "score": 25,
+      "rank": 21,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:32:01.281Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_436",
+      "score": 30,
+      "rank": 13,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:32:44.655Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_438",
+      "score": 28,
+      "rank": 16,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:32:44.655Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_440",
+      "score": 25,
+      "rank": 22,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:32:44.655Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_442",
+      "score": 45,
+      "rank": 1,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:32:44.655Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_444",
+      "score": 35,
+      "rank": 4,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:32:44.655Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_446",
+      "score": 15,
+      "rank": 30,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:33:11.028Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_448",
+      "score": 15,
+      "rank": 31,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:33:11.028Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_450",
+      "score": 15,
+      "rank": 32,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:33:11.028Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_452",
+      "score": 10,
+      "rank": 35,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:33:11.028Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_454",
+      "score": 10,
+      "rank": 36,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:33:11.028Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_456",
+      "score": 25,
+      "rank": 23,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:33:43.560Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_458",
+      "score": 28,
+      "rank": 17,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:33:43.560Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_460",
+      "score": 28,
+      "rank": 18,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:33:43.560Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_462",
+      "score": 28,
+      "rank": 19,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:33:43.560Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_464",
+      "score": 20,
+      "rank": 27,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:33:43.560Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_466",
+      "score": 35,
+      "rank": 5,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:34:18.882Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_468",
+      "score": 35,
+      "rank": 6,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:34:18.882Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_470",
+      "score": 35,
+      "rank": 7,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:34:18.882Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_472",
+      "score": 35,
+      "rank": 8,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:34:18.882Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_474",
+      "score": 35,
+      "rank": 9,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:34:18.882Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_476",
+      "score": 20,
+      "rank": 28,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:35:07.088Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_478",
+      "score": 30,
+      "rank": 14,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:35:07.088Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_480",
+      "score": 10,
+      "rank": 37,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:35:07.088Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_482",
+      "score": 15,
+      "rank": 33,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:35:07.088Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_484",
+      "score": 15,
+      "rank": 34,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:35:07.088Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_486",
+      "score": 42,
+      "rank": 2,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:35:42.525Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_488",
+      "score": 33,
+      "rank": 10,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:35:42.525Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_490",
+      "score": 25,
+      "rank": 24,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:35:42.525Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_492",
+      "score": 25,
+      "rank": 25,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:35:42.525Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_494",
+      "score": 36,
+      "rank": 3,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:35:42.525Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_496",
+      "score": 30,
+      "rank": 15,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:36:03.418Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_498",
+      "score": 33,
+      "rank": 11,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:36:03.418Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_500",
+      "score": 18,
+      "rank": 29,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:36:03.418Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_427",
+      "score": 25,
+      "rank": 21,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:36:38.400Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_429",
+      "score": 25,
+      "rank": 22,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:36:38.400Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_431",
+      "score": 45,
+      "rank": 8,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:36:38.400Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_433",
+      "score": 25,
+      "rank": 23,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:36:38.400Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_435",
+      "score": 25,
+      "rank": 24,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:36:38.400Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_437",
+      "score": 41,
+      "rank": 10,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:37:28.590Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_439",
+      "score": 25,
+      "rank": 25,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:37:28.590Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_441",
+      "score": 25,
+      "rank": 26,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:37:28.590Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_443",
+      "score": 53,
+      "rank": 4,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:37:28.590Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_445",
+      "score": 62,
+      "rank": 1,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:37:28.590Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_447",
+      "score": 20,
+      "rank": 31,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:38:04.573Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_449",
+      "score": 25,
+      "rank": 27,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:38:04.573Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_451",
+      "score": 53,
+      "rank": 5,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:38:04.573Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_453",
+      "score": 32,
+      "rank": 18,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:38:04.573Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_455",
+      "score": 53,
+      "rank": 6,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:38:04.573Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_457",
+      "score": 25,
+      "rank": 28,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:38:42.497Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_459",
+      "score": 20,
+      "rank": 32,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:38:42.497Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_461",
+      "score": 20,
+      "rank": 33,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:38:42.497Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_463",
+      "score": 35,
+      "rank": 14,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:38:42.497Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_465",
+      "score": 35,
+      "rank": 15,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:38:42.497Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_467",
+      "score": 55,
+      "rank": 2,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:41:07.767Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_469",
+      "score": 33,
+      "rank": 16,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:41:07.767Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_471",
+      "score": 23,
+      "rank": 30,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:41:07.767Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_473",
+      "score": 38,
+      "rank": 11,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:41:07.767Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_475",
+      "score": 55,
+      "rank": 3,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:41:07.767Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_477",
+      "score": 30,
+      "rank": 19,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:41:38.507Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_479",
+      "score": 20,
+      "rank": 34,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:41:38.507Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_481",
+      "score": 38,
+      "rank": 12,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:41:38.507Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_483",
+      "score": 33,
+      "rank": 17,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:41:38.507Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_485",
+      "score": 38,
+      "rank": 13,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:41:38.507Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_487",
+      "score": 43,
+      "rank": 9,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:42:46.694Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_489",
+      "score": 48,
+      "rank": 7,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:42:46.694Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_491",
+      "score": 20,
+      "rank": 35,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:42:46.694Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_493",
+      "score": 15,
+      "rank": 36,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:42:46.694Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_495",
+      "score": 13,
+      "rank": 37,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:42:46.694Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_497",
+      "score": 30,
+      "rank": 20,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:43:29.343Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_499",
+      "score": 25,
+      "rank": 29,
+      "method": "ai",
+      "modelVersion": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "scoredAt": "2026-12-02T09:43:29.343Z"
+    }
+  ]
+}

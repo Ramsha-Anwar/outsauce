@@ -3,6 +3,10 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
   NormalizedOpportunity,
   OpportunityStatus,
+  EmploymentType,
+  WorkMode,
+  SalaryPeriod,
+  UserRankingProfile,
 } from '@outsauce/shared';
 import { SupabaseService } from '../../supabase/supabase.service';
 
@@ -58,11 +62,76 @@ export interface UpsertResult {
   total: number;
 }
 
+/**
+ * Convert a persisted DB row (snake_case) back into the canonical
+ * NormalizedOpportunity shape (camelCase) expected by rankers.
+ *
+ * Without this, rankers receive `undefined` for every camelCase field
+ * (externalId, descriptionExcerpt, workMode, publishedAt, salaryMin, ...).
+ */
+export function rowToNormalized(row: OpportunityRow): NormalizedOpportunity {
+  return {
+    sourceKey: row.source_key,
+    externalId: row.external_id,
+    sourceUrl: row.source_url,
+    title: row.title,
+    companyName: row.company_name,
+    location: row.location,
+    descriptionExcerpt: row.description_excerpt,
+    workMode: (row.work_mode as WorkMode) ?? 'unknown',
+    employmentType: (row.employment_type as EmploymentType) ?? 'unknown',
+    seniority: row.seniority,
+    categories: row.categories ?? [],
+    remoteRegions: row.remote_regions ?? [],
+    salaryMin: row.salary_min,
+    salaryMax: row.salary_max,
+    salaryCurrency: row.salary_currency,
+    salaryPeriod: (row.salary_period as SalaryPeriod) ?? 'unknown',
+    status: (row.status as OpportunityStatus) ?? 'unknown',
+    publishedAt: row.published_at,
+    deadline: row.deadline,
+    applyUrl: row.apply_url,
+    raw: row.raw,
+  };
+}
+
 @Injectable()
 export class OpportunitiesRepository {
   private readonly logger = new Logger(OpportunitiesRepository.name);
 
   constructor(private readonly supabaseService: SupabaseService) {}
+
+  /**
+   * Fetch the fields used by rankers from public.profiles.
+   * Returns an empty profile rather than throwing so ranking still works
+   * for users who haven't filled out their profile yet.
+   */
+  async getUserProfile(userId: string): Promise<UserRankingProfile> {
+    const client = this.supabaseService.getAdminClient();
+    const { data, error } = await client
+      .from('profiles')
+      .select('skills, headline, location, bio')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (error) {
+      this.logger.error(
+        `getUserProfile failed for ${userId}: ${error.message}`,
+      );
+      return { skills: [], targetRoles: [], location: null, bio: null };
+    }
+
+    if (!data) {
+      return { skills: [], targetRoles: [], location: null, bio: null };
+    }
+
+    return {
+      skills: data.skills ?? [],
+      targetRoles: data.headline ? [data.headline] : [],
+      location: data.location ?? null,
+      bio: data.bio ?? null,
+    };
+  }
 
   async upsertMany(items: NormalizedOpportunity[]): Promise<UpsertResult> {
     if (items.length === 0) {
@@ -75,10 +144,9 @@ export class OpportunitiesRepository {
     const sourceKeys = [...new Set(items.map((i) => i.sourceKey))];
     const externalIds = items.map((i) => i.externalId);
 
-    // CHUNKING: Split externalIds into groups of 20 to prevent "URI too long" error
     const existingKeys = new Set<string>();
     const chunkSize = 20;
-    
+
     for (let i = 0; i < externalIds.length; i += chunkSize) {
       const chunk = externalIds.slice(i, i + chunkSize);
       const { data: existing, error: selectError } = await client
@@ -89,10 +157,14 @@ export class OpportunitiesRepository {
 
       if (selectError) {
         this.logger.error(`upsertMany select failed: ${selectError.message}`);
-        throw new Error(`Failed to query existing opportunities: ${selectError.message}`);
+        throw new Error(
+          `Failed to query existing opportunities: ${selectError.message}`,
+        );
       }
-      
-      (existing ?? []).forEach((r) => existingKeys.add(`${r.source_key}::${r.external_id}`));
+
+      (existing ?? []).forEach((r) =>
+        existingKeys.add(`${r.source_key}::${r.external_id}`),
+      );
     }
 
     let insertedCount = 0;
@@ -100,8 +172,7 @@ export class OpportunitiesRepository {
 
     const rows = items.map((item) => {
       const key = `${item.sourceKey}::${item.externalId}`;
-      const isExisting = existingKeys.has(key);
-      if (isExisting) updatedCount++;
+      if (existingKeys.has(key)) updatedCount++;
       else insertedCount++;
 
       return {
@@ -140,7 +211,9 @@ export class OpportunitiesRepository {
 
     if (upsertError) {
       this.logger.error(`upsertMany upsert failed: ${upsertError.message}`);
-      throw new Error(`Failed to upsert opportunities: ${upsertError.message}`);
+      throw new Error(
+        `Failed to upsert opportunities: ${upsertError.message}`,
+      );
     }
 
     return {

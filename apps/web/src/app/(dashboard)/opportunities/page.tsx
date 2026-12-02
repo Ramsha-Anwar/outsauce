@@ -29,6 +29,15 @@ interface Opportunity {
   location: string | null;
   status: string;
   published_at: string | null;
+  matchScore?: {
+    score: number;
+    reasons?: Array<{
+      field: string;
+      detail: string;
+      weight?: number;
+    }>;
+    method?: string;
+  } | null;
 }
 
 export default function OpportunitiesPage() {
@@ -56,7 +65,7 @@ export default function OpportunitiesPage() {
       if (searchQuery) params.set('q', searchQuery);
 
       const data = await apiClient<{ items: Opportunity[]; totalCount: number }>(
-        `/api/opportunities?${params.toString()}`
+        `/api/opportunities/ranked?${params.toString()}`
       );
       setOpportunities(data.items);
       setTotalCount(data.totalCount);
@@ -203,6 +212,7 @@ export default function OpportunitiesPage() {
                     <TableHead>Title</TableHead>
                     <TableHead>Company</TableHead>
                     <TableHead>Location</TableHead>
+                    <TableHead>Match</TableHead>
                     <TableHead>Source</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Published</TableHead>
@@ -218,6 +228,25 @@ export default function OpportunitiesPage() {
                       </TableCell>
                       <TableCell>{opp.company_name || '—'}</TableCell>
                       <TableCell>{opp.location || '—'}</TableCell>
+                      <TableCell>
+                        <div className="flex flex-col items-start gap-1">
+                          <Badge variant={opp.matchScore ? 'default' : 'secondary'}>
+                            Match: {typeof opp.matchScore?.score === 'number' ? `${opp.matchScore.score}%` : 'N/A'}
+                          </Badge>
+                          {opp.matchScore?.reasons && opp.matchScore.reasons.length > 0 && (
+                            <details className="max-w-56 text-xs">
+                              <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+                                Why this match?
+                              </summary>
+                              <ul className="mt-1 space-y-1 text-muted-foreground">
+                                {opp.matchScore.reasons.map((reason, index) => (
+                                  <li key={`${reason.field}-${index}`}>{reason.detail}</li>
+                                ))}
+                              </ul>
+                            </details>
+                          )}
+                        </div>
+                      </TableCell>
                       <TableCell>
                         <Badge variant="outline" className="capitalize">{opp.source_key}</Badge>
                       </TableCell>

@@ -1,0 +1,682 @@
+{
+  "generatedAt": "2026-12-02T09:31:10.205Z",
+  "splitFilter": "test",
+  "system": "rule_based",
+  "predictions": [
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_442",
+      "score": 30,
+      "rank": 1,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.201Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_478",
+      "score": 30,
+      "rank": 2,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_426",
+      "score": 20,
+      "rank": 3,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.193Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_428",
+      "score": 20,
+      "rank": 4,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.199Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_430",
+      "score": 20,
+      "rank": 5,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.199Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_432",
+      "score": 20,
+      "rank": 6,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.199Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_434",
+      "score": 20,
+      "rank": 7,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.199Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_436",
+      "score": 20,
+      "rank": 8,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.199Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_438",
+      "score": 20,
+      "rank": 9,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.199Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_440",
+      "score": 20,
+      "rank": 10,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.199Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_444",
+      "score": 20,
+      "rank": 11,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_446",
+      "score": 20,
+      "rank": 12,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_448",
+      "score": 20,
+      "rank": 13,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_450",
+      "score": 20,
+      "rank": 14,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_452",
+      "score": 20,
+      "rank": 15,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_454",
+      "score": 20,
+      "rank": 16,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_456",
+      "score": 20,
+      "rank": 17,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_458",
+      "score": 20,
+      "rank": 18,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_460",
+      "score": 20,
+      "rank": 19,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_462",
+      "score": 20,
+      "rank": 20,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_464",
+      "score": 20,
+      "rank": 21,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_466",
+      "score": 20,
+      "rank": 22,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_468",
+      "score": 20,
+      "rank": 23,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_470",
+      "score": 20,
+      "rank": 24,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_472",
+      "score": 20,
+      "rank": 25,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_474",
+      "score": 20,
+      "rank": 26,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_476",
+      "score": 20,
+      "rank": 27,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_480",
+      "score": 20,
+      "rank": 28,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_482",
+      "score": 20,
+      "rank": 29,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_484",
+      "score": 20,
+      "rank": 30,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_486",
+      "score": 20,
+      "rank": 31,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_488",
+      "score": 20,
+      "rank": 32,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_490",
+      "score": 20,
+      "rank": 33,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_492",
+      "score": 20,
+      "rank": 34,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_494",
+      "score": 20,
+      "rank": 35,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.202Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_496",
+      "score": 20,
+      "rank": 36,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.203Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_498",
+      "score": 20,
+      "rank": 37,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.203Z"
+    },
+    {
+      "userId": "mid_data",
+      "opportunityId": "kaggle_500",
+      "score": 20,
+      "rank": 38,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.203Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_467",
+      "score": 30,
+      "rank": 1,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_475",
+      "score": 30,
+      "rank": 2,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_477",
+      "score": 30,
+      "rank": 3,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_487",
+      "score": 30,
+      "rank": 4,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_427",
+      "score": 20,
+      "rank": 5,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.204Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_429",
+      "score": 20,
+      "rank": 6,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.204Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_431",
+      "score": 20,
+      "rank": 7,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.204Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_433",
+      "score": 20,
+      "rank": 8,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.204Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_435",
+      "score": 20,
+      "rank": 9,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.204Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_437",
+      "score": 20,
+      "rank": 10,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.204Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_439",
+      "score": 20,
+      "rank": 11,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.204Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_441",
+      "score": 20,
+      "rank": 12,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.204Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_443",
+      "score": 20,
+      "rank": 13,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_445",
+      "score": 20,
+      "rank": 14,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_447",
+      "score": 20,
+      "rank": 15,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_449",
+      "score": 20,
+      "rank": 16,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_451",
+      "score": 20,
+      "rank": 17,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_453",
+      "score": 20,
+      "rank": 18,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_455",
+      "score": 20,
+      "rank": 19,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_457",
+      "score": 20,
+      "rank": 20,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_459",
+      "score": 20,
+      "rank": 21,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_461",
+      "score": 20,
+      "rank": 22,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_463",
+      "score": 20,
+      "rank": 23,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_465",
+      "score": 20,
+      "rank": 24,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_469",
+      "score": 20,
+      "rank": 25,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_471",
+      "score": 20,
+      "rank": 26,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_473",
+      "score": 20,
+      "rank": 27,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_479",
+      "score": 20,
+      "rank": 28,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_481",
+      "score": 20,
+      "rank": 29,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_483",
+      "score": 20,
+      "rank": 30,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_485",
+      "score": 20,
+      "rank": 31,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_489",
+      "score": 20,
+      "rank": 32,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_491",
+      "score": 20,
+      "rank": 33,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_493",
+      "score": 20,
+      "rank": 34,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_495",
+      "score": 20,
+      "rank": 35,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_497",
+      "score": 20,
+      "rank": 36,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    },
+    {
+      "userId": "mid_fullstack",
+      "opportunityId": "kaggle_499",
+      "score": 20,
+      "rank": 37,
+      "method": "rule_based",
+      "modelVersion": "baseline-v1",
+      "scoredAt": "2026-12-02T09:31:10.205Z"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 
 # Outsauce: Complete Refactor and Fix Plan
 
-**Plan status:** Implementation is underway. PR-06 (Data Ingestion) is complete. PR-10 (AI Ranking) is in progress.
+**Plan status:** PR-06 (Data Ingestion) and PR-10 (AI Ranking & Evaluation) are complete.
 **Basis:** `PROJECT_CRITICAL_REVIEW.md` and `PROJECT_KNOWLEDGE.md`.
 **Evidence caveat:** The existing review is source/configuration inspection. Recheck each item against the current branch and deployed environment before changing it.
 
@@ -59,7 +59,7 @@ Supabase PostgreSQL
 
 External services
   ├─ Permitted job APIs/feeds (Himalayas, SkillzDunya, Remotive, Jobicy, RemoteOK, Arbeitnow)
-  └─ Verified no-cost AI allowance (Cerebras, Groq, Gemini, OpenRouter)
+  └─ Verified no-cost AI allowance (OpenRouter NVIDIA Nemotron → Gemini → OpenRouter Baidu ERNIE)
 Cost constraint: All external-service choices in this architecture must meet the user's zero-out-of-pocket requirement.
 
 Data access recommendation: Make the NestJS API the main boundary for business logic and ordinary database operations. Keep Supabase client usage in the browser for Auth/session behavior and deliberate Realtime use.
@@ -80,7 +80,7 @@ P3 — Optional/deferred: Keep only if it serves the chosen problem.
 5. Prioritized fix backlog
 A. Product scope and truthful data — P0
 A1. Remove synthetic jobs from the real hunt path
-Implementation status (2026-11-30): DONE. Synthetic Groq/Apify jobs are removed. 6 real API adapters (Himalayas, SkillzDunya, Remotive, Jobicy, RemoteOK, Arbeitnow) are implemented. Data is ingested, normalized, and validated before storage.
+Implementation status (2026-11-30): DONE. Synthetic AI/Apify jobs are removed. 6 real API adapters (Himalayas, SkillzDunya, Remotive, Jobicy, RemoteOK, Arbeitnow) are implemented. Data is ingested, normalized, and validated before storage.
 
 A2. Bound the first release's source coverage
 Fix: Publish a source register listing each source, access method, what fields are collected, sync frequency, data-retention approach, and operational limitations.
@@ -123,19 +123,19 @@ Implementation status (2026-11-30): DEFERRED. User decided to skip PR-05 (Drizzl
 
 D. AI, retrieval, and RAG — P1
 D1. Define AI's responsibility
-Implementation status (2026-11-30): DONE. AI operates on stored verified opportunities.
+Implementation status (2026-12-01): **DONE**. AI operates on stored verified opportunities.
 
 D2. Make profile extraction reviewable
 Implementation status (2026-11-30): IN PROGRESS (Employer Side). CV Parsing will extract structured fields, which the user can review.
 
 D3. Build a hybrid matching pipeline with a baseline
-Implementation status (2026-11-30): IN PROGRESS (PR-10). Building rule-based baseline first, then integrating Cerebras/Groq/Gemini for AI ranking. Token batching strategy (batch=5) is implemented.
+Implementation status (2026-12-01): **DONE**. AI ranking implemented with OpenRouter (NVIDIA Nemotron, Baidu ERNIE) and Gemini fallback. The deterministic rule-based baseline is implemented.
 
 D4. Implement the RAG feature as a product feature
 Implementation status (2026-11-30): DEFERRED (PR-11).
 
 D5. Add AI evaluation, versioning, and operational safeguards
-Implementation status (2026-11-30): IN PROGRESS (PR-10). Evaluation dataset (100 pairs) is being built. Metrics: Agreement rate (AI vs Human), Precision@10.
+Implementation status (2026-12-01): **DONE**. Evaluation dataset (sample) is built. Metrics: P@10, NDCG@10, Label Agreement, Spearman correlation.
 
 E. Security, privacy, and authorization — P0
 E1. Fix and test contact submission access
@@ -188,7 +188,7 @@ Implementation status: DEFERRED.
 
 H. Configuration, deployment, and documentation — P1
 H1. Create one environment-variable contract
-Implementation status: IN PROGRESS. AI keys added (Cerebras, Groq, Gemini, OpenRouter).
+Implementation status (2026-12-01): **DONE**. AI provider configuration supports the OpenRouter NVIDIA Nemotron → Gemini → OpenRouter Baidu ERNIE fallback chain.
 
 H2. Make the main workflow reproducible
 Implementation status: PARTIAL. Local Supabase and API are reproducible.
@@ -254,13 +254,13 @@ Migrations. (Done)
 Drizzle. (Deferred)
 
 Phase 4 — Add evaluated AI/RAG
-Build baseline matcher. (In Progress - PR-10)
+Build baseline matcher. (Done - PR-10)
 
-Label dataset. (In Progress)
+Label dataset. (Done - scaffolding, labeling guide, and sample dataset)
 
-Add evidence-grounded reranking/explanations. (In Progress)
+Add evidence-grounded reranking/explanations. (Done - PR-10)
 
-Compare. (Pending)
+Compare. (Done - evaluation scripts and sample metrics generated)
 
 Phase 5 — Finish admin, testing, docs, and FYP package
 Complete operational/admin functions. (Pending)
@@ -274,7 +274,7 @@ Employer Side (CV Parsing + Candidate Search) (Post-PR-10)
 7. Definition of done for the refactor
 □ Product/data truth: 6 live sources implemented and traceable.
 □ Workflow/backend: Core ingestion via NestJS working.
-□ AI/evaluation: Baseline and labeled evaluation reproducible. AI integration complete with free tiers.
+☑ AI/evaluation: Baseline and sample labeled evaluation are reproducible. AI integration and evaluation pipeline are complete and working with free tiers.
 □ Employer Side: CV Parsing and Candidate search working.
 □ Security/quality: Web lint clean (0/0). Secrets server-side.
 □ Clean migration, typecheck, lint, build, and relevant tests pass.

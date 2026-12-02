@@ -64,10 +64,10 @@ export class OpportunitiesService {
 
   async getRankedOpportunities(
     userId: string,
-    query: any,
-    useAi: boolean = true // Default AI true
+    filters: ListFilters,
+    useAi: boolean = true 
   ) {
-    // 1. User ka profile fetch karein (Database se)
+    // 1. User ka profile fetch karein
     const supabase = this.repository['supabaseService'].getAdminClient();
     const { data: profile, error } = await supabase
       .from('profiles')
@@ -84,42 +84,43 @@ export class OpportunitiesService {
       bio: null,
     };
 
-    // 2. Jobs fetch karein (Repository ke 'list' method se)
-    const opportunitiesResponse = await this.repository.list(query);
-    const opportunities = (opportunitiesResponse as any).items || opportunitiesResponse;
+    // 2. Jobs fetch karein (frontend se aaye filters ke sath)
+    const opportunitiesResponse: any = await this.repository.list(filters);
+    const opportunities = opportunitiesResponse.items || opportunitiesResponse;
+    const totalCount = opportunitiesResponse.totalCount || opportunities.length;
 
-    // 3. Score generate karein (AI ya Rule-based)
+    // 3. Score generate karein
     let rankedResults: any[] = [];
     
     if (useAi) {
       try {
-        // AI Ranker (Batch = 5)
-        const aiScores = await this.aiRanker.scoreBatch(userRankingProfile, opportunities as any);
+        const aiScores = await this.aiRanker.scoreBatch(userRankingProfile, opportunities);
         
-        // Jobs aur Scores ko merge karein
         rankedResults = opportunities.map((job: any) => {
           const scoreData = aiScores.find((s: any) => s.opportunityId === job.externalId);
           return { ...job, matchScore: scoreData || this.ruleBasedRanker.score(userRankingProfile, job) };
         });
       } catch (e) {
-        // Fallback to Rule-based if AI crashes
         rankedResults = opportunities.map((job: any) => ({
           ...job, 
           matchScore: this.ruleBasedRanker.score(userRankingProfile, job)
         }));
       }
     } else {
-      // Sirf Rule-based
       rankedResults = opportunities.map((job: any) => ({
         ...job, 
         matchScore: this.ruleBasedRanker.score(userRankingProfile, job)
       }));
     }
 
-    // 4. Score ke hisaab se sort karein (Highest first)
+    // 4. Score ke hisaab se sort karein
     rankedResults.sort((a: any, b: any) => b.matchScore.score - a.matchScore.score);
 
-    return rankedResults;
+    // 5. Frontend ko exact wohi format wapas dein jo woh expect kar raha hai
+    return {
+      items: rankedResults,
+      totalCount: totalCount,
+    };
   }
 
   getAvailableSources(): string[] {

@@ -121,6 +121,14 @@ NestJS uses adapters to fetch, normalize, and validate. Chunks IDs by 20 to avoi
 
 UI displays results with title, company, location, source badge, freshness badge, and provenance links.
 
+### AI Ranking (PR-10 Flow)
+
+`GET /api/opportunities/ranked` triggers the ranking service for ranked opportunities.
+
+`AiRankerService` uses this provider fallback chain: OpenRouter NVIDIA Nemotron (`nvidia/nemotron-3-ultra-550b-a55b:free`) → direct Gemini (`gemini-1.5-flash`) → OpenRouter Baidu ERNIE (`baidu/ernie-5.5-flash-preview:free`).
+
+`RuleBasedRankerService` provides a deterministic baseline for ranking and evaluation.
+
 ### Saved leads (Legacy)
 
 GET /api/leads serves paginated user-owned saved leads with optional status/folder/tag filters.
@@ -152,6 +160,7 @@ API routes include global /api prefix. Unless noted, feature APIs require Supaba
 | GET /api/profile, POST /api/profile | Separate user_profiles resume/target role profile API. |
 | POST /api/opportunities/sync | NEW: Triggers adapter fetch, upserts to DB with 20-item chunking. |
 | GET /api/opportunities | NEW: Paginated list with filters (source, status, remote_region, q). |
+| GET /api/opportunities/ranked | NEW: Returns opportunities ranked by the AI ranking pipeline with provider fallback. |
 | GET /api/opportunities/:id | NEW: Detail view of a single opportunity. |
 | POST /api/scrapes | Legacy demo hunt lifecycle (Deprecated). |
 | /api/leads | Lead list/create/bulk/detail/update/delete. |
