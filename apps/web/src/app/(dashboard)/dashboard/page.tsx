@@ -46,7 +46,7 @@ export default async function DashboardPage() {
   ] = await Promise.all([
     supabase
       .from('profiles')
-      .select('onboarding_completed')
+      .select('onboarding_completed, user_type')
       .eq('id', user.id)
       .maybeSingle(),
     supabase
@@ -96,6 +96,7 @@ export default async function DashboardPage() {
   data.networkMatches = connectionsRes.count ?? 0;
   data.plan = plan;
   data.profileComplete = profileRes.data?.onboarding_completed === true;
+  data.userType = profileRes.data?.user_type;
   data.hasHunt = (huntCountRes.count ?? 0) > 0;
   data.hasLead = actualLeadsCount > 0;
   data.hasConnection = (connectionsRes.count ?? 0) > 0;

@@ -1,8 +1,5 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { SupabaseService } from '../../supabase/supabase.service';
-import * as nodemailer from 'nodemailer';
-import * as dotenv from 'dotenv';
-import * as path from 'path';
 
 @Injectable()
 export class AdminService {
@@ -18,9 +15,13 @@ export class AdminService {
       { count: leadsCount },
       { count: scrapesCount },
     ] = await Promise.all([
-      this.supabase.from('profiles').select('*', { count: 'exact', head: true }),
+      this.supabase
+        .from('profiles')
+        .select('*', { count: 'exact', head: true }),
       this.supabase.from('leads').select('*', { count: 'exact', head: true }),
-      this.supabase.from('scrape_jobs').select('*', { count: 'exact', head: true }),
+      this.supabase
+        .from('scrape_jobs')
+        .select('*', { count: 'exact', head: true }),
     ]);
 
     return {
@@ -33,7 +34,8 @@ export class AdminService {
   async getUsers() {
     const { data, error } = await this.supabase
       .from('profiles')
-      .select(`
+      .select(
+        `
         id, 
         email, 
         full_name, 
@@ -41,14 +43,15 @@ export class AdminService {
         created_at, 
         is_admin,
         subscriptions(plan)
-      `)
+      `,
+      )
       .order('created_at', { ascending: false });
 
     if (error) throw new InternalServerErrorException(error.message);
 
-    return data.map(user => ({
+    return data.map((user) => ({
       ...user,
-      plan: user.subscriptions?.[0]?.plan || 'free'
+      plan: user.subscriptions?.[0]?.plan || 'free',
     }));
   }
 
@@ -125,26 +128,14 @@ export class AdminService {
     };
   }
 
-  async getContactSubmissions() {
-    const { data, error } = await this.supabase
-      .from('contact_submissions')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      if (error.code === '42P01') return [];
-      throw new InternalServerErrorException(error.message);
-    }
-    return data;
-  }
-
   async createUser(email: string, fullName: string, password?: string) {
-    const { data: authUser, error: authError } = await this.supabase.auth.admin.createUser({
-      email,
-      password: password || 'Outsauce123!',
-      email_confirm: true,
-      user_metadata: { full_name: fullName }
-    });
+    const { data: authUser, error: authError } =
+      await this.supabase.auth.admin.createUser({
+        email,
+        password: password || 'Outsauce123!',
+        email_confirm: true,
+        user_metadata: { full_name: fullName },
+      });
 
     if (authError) throw new InternalServerErrorException(authError.message);
 
@@ -156,13 +147,16 @@ export class AdminService {
     return authUser.user;
   }
 
-  async updateUser(userId: string, updates: { fullName?: string; isAdmin?: boolean; userType?: string }) {
+  async updateUser(
+    userId: string,
+    updates: { fullName?: string; isAdmin?: boolean; userType?: string },
+  ) {
     const { error } = await this.supabase
       .from('profiles')
       .update({
         full_name: updates.fullName,
         is_admin: updates.isAdmin,
-        user_type: updates.userType
+        user_type: updates.userType,
       })
       .eq('id', userId);
 
@@ -210,87 +204,5 @@ export class AdminService {
     }
 
     return { success: true };
-  }
-
-  async toggleContactRead(id: string, isRead: boolean) {
-    const { error } = await this.supabase
-      .from('contact_submissions')
-      .update({ is_read: isRead })
-      .eq('id', id);
-
-    if (error) throw new InternalServerErrorException(error.message);
-    return { success: true };
-  }
-
-  async deleteContactSubmission(id: string) {
-    const { error } = await this.supabase
-      .from('contact_submissions')
-      .delete()
-      .eq('id', id);
-
-    if (error) throw new InternalServerErrorException(error.message);
-    return { success: true };
-  }
-
-  async replyToContact(id: string, message: string) {
-    const { data: submission, error: fetchError } = await this.supabase
-      .from('contact_submissions')
-      .select('email, name, subject, message')
-      .eq('id', id)
-      .single();
-
-    if (fetchError || !submission) throw new InternalServerErrorException('Submission not found');
-
-    await this.toggleContactRead(id, true);
-
-    dotenv.config({ path: path.resolve(process.cwd(), '../../supabase/.env') });
-
-    const smtpUser = process.env.SMTP_USER;
-    const smtpPass = process.env.SMTP_PASS;
-
-    if (!smtpUser || !smtpPass) {
-      throw new InternalServerErrorException('SMTP credentials are not configured in the environment');
-    }
-
-    try {
-      const transporter = nodemailer.createTransport({
-        service: 'gmail',
-        auth: {
-          user: smtpUser,
-          pass: smtpPass,
-        },
-      });
-
-      await transporter.sendMail({
-        from: `"OutSauce Support" <${smtpUser}>`,
-        to: submission.email,
-        subject: `Re: ${submission.subject || 'Your Support Request'}`,
-        text: message,
-        html: `
-          <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; color: #111;">
-            <h2 style="color: #C41E1E;">Reply from OutSauce Support</h2>
-            <p style="white-space: pre-wrap;">${message}</p>
-            <br/>
-            <p>Best regards,<br/>The OutSauce Team</p>
-            <hr style="border: none; border-top: 1px solid #eaeaea; margin: 30px 0;" />
-            <p style="font-size: 12px; color: #666;">
-              <strong>Your original message:</strong><br />
-              <em style="white-space: pre-wrap;">${submission.message}</em>
-            </p>
-          </div>
-        `,
-      });
-
-      console.log(`[ADMIN REPLY] Successfully sent to: ${submission.email}`);
-    } catch (emailError) {
-      console.error('[ADMIN REPLY] Error sending email:', emailError);
-      throw new InternalServerErrorException('Failed to send the reply email. Please check SMTP configuration.');
-    }
-    
-    return { 
-      success: true, 
-      recipient: submission.email,
-      sentAt: new Date().toISOString()
-    };
   }
 }

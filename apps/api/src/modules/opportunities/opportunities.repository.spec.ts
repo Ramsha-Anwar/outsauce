@@ -155,6 +155,7 @@ describe('OpportunitiesRepository', () => {
         'order',
         'range',
         'eq',
+        'neq',
         'contains',
         'or',
       ] as const;

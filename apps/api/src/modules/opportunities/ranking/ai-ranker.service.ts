@@ -198,6 +198,12 @@ Return format exactly like this as a JSON object:
         scoredAt: new Date().toISOString(),
       }));
 
+    if (scored.length < batch.length) {
+      this.logger.warn(
+        `AI returned ${scored.length} scores for ${batch.length} jobs; unmatched jobs will use baseline scores.`,
+      );
+    }
+
     return scored;
   }
 

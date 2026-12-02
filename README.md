@@ -9,6 +9,7 @@ An all-in-one platform for job seekers, freelancers, and employers to discover o
 - [Features](#features)
 - [Tech Stack](#tech-stack)
 - [Architecture](#architecture)
+- [AI Evaluation & Results](#ai-evaluation--results)
 - [Project Structure](#project-structure)
 - [Getting Started](#getting-started)
   - [Prerequisites](#prerequisites)
@@ -35,16 +36,16 @@ An all-in-one platform for job seekers, freelancers, and employers to discover o
 
 ## Features
 
-### Hunt flow (current implementation)
-Create a Pakistan-focused demo hunt using deterministic sample records and criteria such as keywords, city, salary range, experience level, and remote preference. Every sample row is stored with source `demo`, a null application URL, and `data_origin: demo_fixture`. The UI labels it as sample data, does not offer save/apply/AI-tailoring actions, and does not call a job site, Apify, n8n, or an AI provider. LinkedIn, Upwork, Fiverr, and Reddit are not connected as live sources. The n8n callback endpoint currently returns `503 Service Unavailable` until a source and authenticated workflow are reviewed.
+### Job Opportunities
+Sync and browse live opportunities from six sources: Himalayas, SkillzDunya, Remotive, Jobicy, RemoteOK, and Arbeitnow. The opportunities page displays AI match scores from 0–100% with explanations grounded in profile/listing evidence. A transparent rule-based baseline and hybrid AI fallback support ranking when provider responses or listing data are sparse.
 
 ### Lead Management
 Save scrape results as leads, organize them into color-coded folders, apply custom tags, and track status through a pipeline (New, Contacted, In Progress, Closed, Archived). Add notes, bulk-save results, and export leads as CSV or JSON.
 
 ### AI Ranking and Evaluation
-Outsauce uses a resilient AI ranking pipeline that uses free-tier models (NVIDIA, Baidu, Gemini) with automatic fallback to ensure 100% uptime without paid API costs.
+The `/opportunities` page requests ranked opportunities from the API. A deterministic rule-based baseline complements AI ranking, which falls back from Groq to Gemini to OpenRouter. Scores include concise reasons explaining the profile/listing match. Sparse listing data makes the hybrid fallback important.
 
-The system includes a fully reproducible evaluation harness (`eval/`) to measure AI performance against a rule-based baseline. The harness includes evaluation scripts, a labeling guide, a sample dataset, and metrics generation.
+The evaluation harness (`eval/`) compares AI and rule-based ranking on a manually labeled 500-job dataset with a 75-job test split. It reports Precision@10, NDCG@10, Label Agreement, and Spearman Rank.
 
 ### Professional Networking
 Discover other users on the platform with an interest/skill-based matching algorithm. Send connection requests with personalized messages, accept or reject incoming requests, and manage your network.
@@ -112,8 +113,8 @@ A secure, role-gated admin panel accessible only to users with `is_admin = true`
 | **Auth** | Supabase Auth (SSR) | — |
 | **Realtime** | Supabase Realtime | — |
 | **Payments** | Stripe | — |
-| **Current hunt mode** | Deterministic demo fixtures | Local filtering; no live source calls |
-| **AI provider** | OpenRouter and Google Gemini APIs | Ranking uses NVIDIA Nemotron, Gemini, and Baidu ERNIE with automatic fallback |
+| **Opportunity sources** | 6 live API adapters | Himalayas, SkillzDunya, Remotive, Jobicy, RemoteOK, Arbeitnow |
+| **AI provider** | Groq, Google Gemini, OpenRouter | Ranked opportunity pipeline with hybrid provider and rule-based fallback |
 | **Runtime** | Node.js | 22 |
 | **Language** | TypeScript | 5.x |
 
@@ -156,6 +157,20 @@ A secure, role-gated admin panel accessible only to users with `is_admin = true`
     │  Billing    │ │  Fixtures  │ │  AI APIs   │
     └─────────────┘ └─────────────┘ └─────────────┘
 ```
+
+**Opportunity ranking flow:** Next.js `/opportunities` → `GET /api/opportunities/ranked` → AI Ranker (Groq → Gemini → OpenRouter, with rule-based fallback) → Supabase opportunity records. The API returns ranked opportunities with `matchScore` and reasons; source records are ingested and stored before ranking.
+
+## AI Evaluation & Results
+
+Evaluation used a manually labeled dataset of 500 jobs, with 75 jobs in the test split. AI performed better on label agreement and Spearman rank, while the rule-based baseline performed better on NDCG@10:
+
+| Metric | AI | Rule-Based |
+|---|---:|---:|
+| Label Agreement | 96.0% | 93.3% |
+| Spearman Rank | 0.594 | 0.456 |
+| NDCG@10 | 0.809 | 0.898 |
+
+Because opportunity descriptions and evaluation data are sparse, the system retains a hybrid fallback strategy rather than relying on AI ranking alone.
 
 **Request flow:**
 1. User authenticates via Supabase Auth (email/password or OAuth)
@@ -686,9 +701,7 @@ Handles subscription checkout, plan changes, and customer portal. Webhook events
 > **Note:** Stripe integration is currently stubbed. Connect your Stripe account and configure price IDs to enable billing.
 
 ### AI Providers
-Outsauce uses a resilient AI pipeline with NVIDIA (Nemotron), Gemini, and Baidu (ERNIE) via OpenRouter.
-
-The ranking fallback chain is NVIDIA through OpenRouter Free, direct Google Gemini, then Baidu ERNIE through OpenRouter Free. Legacy AI content generation and lead scoring use the configured OpenRouter model.
+Opportunity ranking uses the Groq → Gemini → OpenRouter fallback chain alongside a deterministic rule-based baseline. Legacy AI content generation and lead scoring use the configured OpenRouter model.
 
 AI provider calls require `OPENROUTER_API_KEY` and, for the direct Gemini fallback, `GEMINI_API_KEY`:
 - **Content generation** — bio, resume, cover letter, gig description, profile summary

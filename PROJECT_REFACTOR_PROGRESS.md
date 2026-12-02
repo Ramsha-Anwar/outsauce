@@ -1,8 +1,8 @@
 # Outsauce Refactor Progress Tracker
 
-**Last updated:** 2026-12-01  
-**Overall status:** M1 (Truthful Data & Lint) is COMPLETE. PR-06 (6-Source Ingestion) is COMPLETE and verified locally. PR-10 (AI Ranking & Evaluation) is COMPLETE. The Employer Side is approved for post-PR-10 development.  
-**Budget constraint:** $0 out-of-pocket. Free tiers only (OpenRouter NVIDIA Nemotron → Gemini → OpenRouter Baidu ERNIE).  
+**Last updated:** 2026-12-02
+**Overall status (2026-12-02):** M1 (Truthful Data), PR-06 (Ingestion), PR-10 (AI Ranking/Evaluation), PR-11 (ranked-feed integration), Unified Opportunities/Seeker Save Actions, and the implemented Employer Side (job posting/management, candidate search, CV parsing/profile review) are COMPLETE. PR-07 (durable sync), PR-09 (full Admin dashboard), manual Supabase Cloud E2E, and PR-12 (release hardening) remain PENDING.
+**Budget constraint:** $0 out-of-pocket. Provider free tiers only; CV extraction uses Groq → Gemini → OpenRouter, while opportunity ranking uses NVIDIA via OpenRouter → Gemini → Baidu via OpenRouter with a rule-based fallback.
 **Source of truth for fixes:** [`PROJECT_REFACTOR_FIX_PLAN.md`](PROJECT_REFACTOR_FIX_PLAN.md)  
 **PR and milestone sequence:** [`PROJECT_REFACTOR_EXECUTION_PLAN.md`](PROJECT_REFACTOR_EXECUTION_PLAN.md)  
 **Baseline review:** [`PROJECT_CRITICAL_REVIEW.md`](PROJECT_CRITICAL_REVIEW.md)  
@@ -38,9 +38,9 @@
 | Critical review | Present | `PROJECT_CRITICAL_REVIEW.md` records source-based critique. |
 | Refactor fix plan | Present | `PROJECT_REFACTOR_FIX_PLAN.md` contains the detailed backlog, phases, and definition of done. |
 | Application-code fixes | Verified locally | PR-01, PR-01B, PR-01C (Lint) are done. PR-06 (Ingestion) is complete with 6 sources. |
-| Runtime/test verification | Verified locally | 130 tests passing. Web lint 0/0. |
+| Runtime/test verification | Verified locally (latest recorded runs) | API unit tests: 193 passed; API E2E: 20 passed; API build, web lint, and web build passed. Manual Supabase Cloud end-to-end flow remains pending. |
 | Source-access decisions | Done | Himalayas + SkillzDunya verified and documented in `docs/SOURCES.md`. |
-| Evaluation dataset/protocol | Done | PR-10: Evaluation scaffolding, sample dataset, scripts, and sample metrics are complete. |
+| Evaluation dataset/protocol | Done | 500-job dataset, manual labels, 75-item test split, and comparison metrics recorded below. |
 
 ## Work backlog
 
@@ -49,7 +49,7 @@
 | ID | Work item | Priority | Status | Completion evidence / notes |
 |---|---|---:|---|---|
 | P0-01 | Confirm the FYP problem statement and primary user requirements with target job seekers. | P0 | Not started | Record interview/survey method, findings, and resulting requirements. |
-| P0-02 | Define initial job categories, geography/work modes, and which profile fields influence matching. | P0 | Not started | Approved scope and acceptance criteria; keep profile-driven matching bounded by available data. |
+| P0-02 | Define initial job categories, geography/work modes, and which profile fields influence matching. | P0 | **Done** | Unified opportunity contract and ranking inputs define the supported job/work-mode and profile evidence; sparse fields remain unknown rather than inferred. |
 | P0-03 | Choose initial source(s); document access method, permission/policy review, fields, refresh schedule, and retention. | P0 | **Done** | `docs/SOURCES.md` committed (`05aa70f`) with two verified GO decisions: Himalayas and SkillzDunya. Additional sources integrated in PR-06. |
 | P0-04 | Decide which existing features remain in the FYP core versus deferred (employer, freelancer, networking, chat, Stripe, generic AI writing). | P1 | **Done** | Decided: Admin retained. Networking/chat deferred. **Employer side approved (Post-PR-10).** |
 | P0-05 | Approve the FYP research question, labeled-data approach, metrics, and user evaluation plan. | P1 | Not started | Protocol written before tuning the AI ranker. |
@@ -76,7 +76,7 @@
 
 | ID | Work item | Priority | Status | Completion evidence / notes |
 |---|---|---:|---|---|
-| P2-01 | Define a source-adapter contract and implement the first permitted real source. | P0 | **Done** | **PR-06 COMPLETE:** 6 adapters built (Himalayas, SkillzDunya, Remotive, Jobicy, RemoteOK, Arbeitnow). 130 tests passing. `upsertMany` chunks 20 items. Frontend parallel sync. |
+| P2-01 | Define a source-adapter contract and implement the first permitted real source. | P0 | **Done** | **PR-06 COMPLETE:** 6 adapters built (Himalayas, SkillzDunya, Remotive, Jobicy, RemoteOK, Arbeitnow). Adapter tests pass; `upsertMany` chunks 20 items. Frontend parallel sync. |
 | P2-02 | Create durable scheduled sync/hunt jobs. | P0 | Not started | **PR-07.** Deferred to n8n CRON integration. |
 | P2-03 | Add source provenance and observation history. | P0 | Not started | Database/API/UI test demonstrates traceability. |
 | P2-04 | Normalize and validate listing fields; keep unknown fields unknown. | P0 | Not started | Fixtures for missing/malformed source fields. |
@@ -90,7 +90,7 @@
 | ID | Work item | Priority | Status | Completion evidence / notes |
 |---|---|---:|---|---|
 | P3-01 | Consolidate `profiles` / `user_profiles` into one canonical career profile contract. | P1 | Not started | Migration/backfill plan. |
-| P3-02 | Define listing, observation, hunt result, saved state, and application outcome. | P1 | Not started | Domain model and constraints documented. |
+| P3-02 | Define listing, observation, hunt result, saved state, and application outcome. | P1 | **Done (implemented scope)** | Unified external/direct-post opportunity model and saved state are migrated and wired to API/UI. Application outcome tracking is not part of this delivered slice. |
 | P3-03 | Move core business/database operations behind NestJS API. | P1 | Not started | Route/data-flow map; ownership/RLS tests. |
 | P3-04 | Introduce Drizzle query layer in NestJS. | P1 | Not started | **DEFERRED.** Skipped PR-05 to focus on core features. |
 | P3-05 | Consolidate `plans`, `usage`, `usage_events`, API/shared limits. | P1 | Not started | One source of truth. |
@@ -102,13 +102,13 @@
 | ID | Work item | Priority | Status | Completion evidence / notes |
 |---|---|---:|---|---|
 | P4-01 | Implement a transparent rule-based matching baseline. | P1 | **Done** | Deterministic rule-based scoring is implemented and evaluated. |
-| P4-02 | Build a human-labeled profile/listing relevance dataset and annotation guide. | P1 | **Done** | Evaluation scaffolding, labeling guide, and sample dataset are complete. |
-| P4-03 | Add semantic retrieval/embeddings only if justified. | P2 | Not started | Retrieval metrics and model/version tracked. |
-| P4-04 | Add grounded AI reranking/explanations. | P1 | **Done** | Using NVIDIA → Gemini → Baidu fallback. |
-| P4-05 | Add user-facing RAG over authorized opportunity/profile evidence. | P2 | Not started | Answers cite source/listing evidence. |
-| P4-06 | Track provider/model, prompt, embedding, schema, and ranker versions. | P1 | Not started | Admin metrics. |
-| P4-07 | Compare AI/hybrid ranking with baseline; report actual results. | P1 | **Done** | Evaluation scripts (`score-rule-based`, `score-ai`, `compute-metrics`) are functional and tested. |
-| P4-08 | Define profile/resume consent, provider data disclosure, retention. | P0 | Not started | User-facing notice and deletion/retention tests. |
+| P4-02 | Build a human-labeled profile/listing relevance dataset and annotation guide. | P1 | **Done** | 500-job dataset created and manually labeled; 75-job test split used for evaluation. |
+| P4-03 | Add semantic retrieval/embeddings only if justified. | P2 | Not started | Deferred; current ranking uses structured/profile evidence. No embeddings/semantic retrieval claimed. |
+| P4-04 | Add grounded AI reranking/explanations. | P1 | **Done** | `AiRankerService` uses NVIDIA via OpenRouter → Gemini → Baidu via OpenRouter, with the rule-based baseline as fallback; explanations are returned with scores. CV extraction uses a separate Groq → Gemini → OpenRouter inference-only service. |
+| P4-05 | Add user-facing RAG over authorized opportunity/profile evidence. | P2 | Not started | Deferred; no user-facing RAG/Q&A feature is claimed. |
+| P4-06 | Track provider/model, prompt, embedding, schema, and ranker versions. | P1 | Not started | Full version/operational dashboarding remains pending with PR-09. |
+| P4-07 | Compare AI/hybrid ranking with baseline; report actual results. | P1 | **Done** | Label Agreement: AI 96.0% vs Rule-Based 93.3%; Spearman Rank: AI 0.594 vs Rule-Based 0.456; NDCG@10: Rule-Based 0.898 vs AI 0.809. |
+| P4-08 | Define profile/resume consent, provider data disclosure, retention. | P0 | Not started | CV upload/parsing exists; the complete consent/disclosure/retention decision and tests remain to be documented/verified. |
 
 ### Phase 5 — Admin, product contracts, and deferred modules
 
@@ -134,7 +134,7 @@
 | P6-07 | Complete user/problem validation, FYP evaluation, results, limitations. | P1 | Not started | Final report artifacts linked below. |
 | P6-08 | Prepare resume bullets and interview demo only from verified features. | P2 | Not started | Resume statements checked against evidence. |
 | P6-09 | Clear the web lint baseline. | P2 | **Done** | All 12 commits from R1 to R5 leftover pushed. Verified 2026-11-25: 0/0. |
-| P6-10 | Build Employer Side (CV Parsing + Candidate Search). | P1 | Not started | Post-PR-10. Reuses AI infra. |
+| P6-10 | Build Employer Side (CV Parsing + Candidate Search). | P1 | **Done (implementation)** | CV parsing/profile review, employer candidate search/detail, job posting/management UI/API are implemented. Manual Supabase Cloud E2E remains pending. |
 
 ## Open decisions / dependencies
 
@@ -159,12 +159,12 @@
 | PR-04 | P3-01, P3-02/P3-03 profile/domain portion, P3-05 | Deferred. |
 | PR-05 | P3-03–P3-04 data/ORM boundary | Deferred. |
 | PR-06 | P0-03, P2-01, P2-03–P2-06 | **Done.** |
-| PR-07 | P2-02, P2-07–P2-08, minimum P5-01 | n8n integration. |
-| PR-08 | P0-02, P0-04, P3-02/P3-03 user-action portion | Save/Apply buttons. |
-| PR-09 | P5-02–P5-06 and broader P5-01 | Admin dashboard. |
-| PR-10 | P4-01–P4-08 in staged baseline/semantic sequence | **Complete.** AI ranking and evaluation pipeline verified. |
-| PR-11 | RAG | Deferred. |
-| PR-12 | P6-01–P6-08 | Release readiness. |
+| PR-07 | P2-02, P2-07–P2-08, minimum P5-01 | **Pending.** Durable n8n CRON/sync lifecycle not implemented. |
+| PR-08 | P0-02, P0-04, P3-02/P3-03 user-action portion | Save/unsave slice implemented with Unified Opportunities; application tracking/feedback remain outside the delivered scope. |
+| PR-09 | P5-02–P5-06 and broader P5-01 | **Pending.** Full Admin source-health/audit dashboard not implemented. |
+| PR-10 | Implemented: P4-01, P4-02, P4-04, P4-07; P4-03, P4-05, P4-06, P4-08 remain open | Baseline, AI reranking, and measured comparison verified. Do not treat semantic retrieval, RAG, full version operations, or consent/retention safeguards as complete. |
+| PR-11 | Ranked opportunity UI integration | **Implemented** as the ranked feed integration; semantic retrieval/RAG work remains deferred. |
+| PR-12 | P6-01–P6-08 | **Pending.** Final release readiness and dependency audit. |
 
 ## Verification log
 
@@ -210,6 +210,12 @@
 | 2026-12-01 | M5 / PR-10 | Rule-based evaluation script | Passed | Wrote 3 predictions to results/rule_based_predictions.json |
 | 2026-12-01 | M5 / PR-10 | AI evaluation script | Passed | Wrote 3 predictions to results/ai_predictions.json (ai=3, fallback=0) |
 | 2026-12-01 | M5 / PR-10 | Compute metrics script | Passed | Generated metrics.json with P@10=1.000, NDCG@10=1.000 |
+| 2026-12-02 | Unified Opps / Save Actions | Migration review | Passed locally | `20261202000004_unified_opportunities_and_saves.sql` defines the shared job model, save table/RLS, employer-post limits, and stale-marking function. Cloud migration is reported applied; manual Cloud E2E remains pending. |
+| 2026-12-02 | CV / Employer APIs | API unit suite | Passed: 193 tests | Latest recorded API test run; includes CV, employer, and saved-opportunity service coverage. |
+| 2026-12-02 | CV / Employer APIs | API E2E suite | Passed: 20 tests | Latest recorded E2E run; does not replace manual cross-account Cloud E2E. |
+| 2026-12-02 | Employer / Seeker UI | `pnpm --filter @outsauce/web lint` | Passed | Latest recorded frontend lint run. |
+| 2026-12-02 | Employer / Seeker UI | `pnpm --filter @outsauce/web build` | Passed | Latest recorded frontend production build. |
+| 2026-12-02 | Employer / Unified API | `pnpm --filter @outsauce/api build` | Passed | Latest recorded API production build. |
 
 ## Change log
 
@@ -228,6 +234,8 @@
 | 2026-11-26 | Completed M1 / P0-03: created `docs/SOURCES.md`. |
 | 2026-11-30 | Completed M3 / PR-06: Built 6 source adapters. Added `/opportunities` UI. DB migration applied. 130 tests passing. Documented Hybrid Automation (n8n) and Employer Side Roadmap. |
 | 2026-12-01 | Completed M5 / PR-10: Implemented AI ranking with NVIDIA/Gemini/Baidu fallback and working evaluation scripts. |
+| 2026-12-02 | Completed PR-10 and PR-11. Integrated frontend match scores, AI fallback chain, and built evaluation framework with 500 jobs. |
+| 2026-12-02 | Completed unified external/direct-post opportunities, seeker save/unsave and saved-jobs UI, employer job posting/management and candidate search, and CV parsing/profile review. PR-07, PR-09, Cloud manual E2E, and PR-12 remain pending. |
 
 ## How to update this tracker
 
@@ -238,3 +246,10 @@ For each work session:
 4. Move unresolved dependencies to **Open decisions** or mark the affected task `Blocked`.
 5. Update the last-updated date and append one line to the change log.
 6. If implementation changes the intended architecture, update `PROJECT_REFACTOR_FIX_PLAN.md` too.
+
+## NEXT IMMEDIATE ACTIONS
+
+1. [ ] Manual E2E testing of Seeker and Employer flows against Supabase Cloud, including cross-user privacy/ownership checks.
+2. [ ] Implement PR-07: durable n8n CRON synchronization and retry/run lifecycle.
+3. [ ] Implement PR-09: Admin dashboard for source health, data quality, and audit operations.
+4. [ ] Complete final dependency audit (P1-12), record findings and remediation.

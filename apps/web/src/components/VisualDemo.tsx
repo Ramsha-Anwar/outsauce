@@ -2,7 +2,7 @@
 
 import React from "react";
 import { motion } from "framer-motion";
-import { Search, Users, Globe, Sparkles, Bell, Settings, CreditCard, LayoutDashboard, MessageSquare } from "lucide-react";
+import { Search, Users, Globe, Sparkles, Bell, Settings, CreditCard, LayoutDashboard } from "lucide-react";
 
 export const VisualDemo = () => {
   const sidebarItems = [
@@ -10,7 +10,6 @@ export const VisualDemo = () => {
     { icon: Search, label: "Hunts" },
     { icon: Users, label: "Leads" },
     { icon: Globe, label: "Network" },
-    { icon: MessageSquare, label: "Messages" },
     { icon: Sparkles, label: "AI Tools" },
     { icon: Bell, label: "Notifications" },
   ];

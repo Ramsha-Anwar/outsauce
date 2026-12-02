@@ -3,13 +3,20 @@
 import { useEffect, useState, useCallback } from "react";
 import { motion } from "framer-motion";
 import { BentoCard } from "@/components/ui/bento-card";
-import { Search, Users, Network, Sparkles, CheckCircle2, ArrowRight } from "lucide-react";
+import { Search, Users, Network, Sparkles, CheckCircle2, ArrowRight, FileUp } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { createRealtimeAuthedClient } from "@/lib/supabase/realtime";
+import { useRouter } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { CvUpload } from '@/components/cv/cv-upload';
+import { ProfileAutoFill } from '@/components/profile/profile-auto-fill';
+import type { ParsedCvData } from '@/components/cv/cv-types';
 
 export interface DashboardData {
   userName?: string;
+  userType?: string;
   activeHunts: number;
   leadsUsed: number;
   leadsLimit: number;
@@ -33,6 +40,9 @@ function planLabel(plan: string): string {
 }
 
 export function DashboardClient({ data }: { data: DashboardData }) {
+  const [cvDialogOpen, setCvDialogOpen] = useState(false);
+  const [parsedCvData, setParsedCvData] = useState<ParsedCvData | null>(null);
+  const router = useRouter();
   const [metrics, setMetrics] = useState<DashboardData>(data);
 
   useEffect(() => {
@@ -180,6 +190,19 @@ export function DashboardClient({ data }: { data: DashboardData }) {
 
   return (
     <div className="space-y-8 pb-8">
+      <div className="flex flex-col gap-4 rounded-2xl border border-brand-red/15 bg-brand-red/[0.04] p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3">
+          <div className="rounded-xl bg-brand-red/10 p-2.5 text-brand-red"><FileUp className="h-5 w-5" /></div>
+          <div><h2 className="font-semibold text-text-main">Build your profile from your CV</h2><p className="mt-1 text-sm text-text-muted">Upload a PDF and review the extracted skills and experience.</p></div>
+        </div>
+        <Button onClick={() => { setParsedCvData(null); setCvDialogOpen(true); }}><FileUp className="mr-2 h-4 w-4"/>Upload CV</Button>
+      </div>
+      <Dialog open={cvDialogOpen} onOpenChange={(open) => { setCvDialogOpen(open); if (!open) setParsedCvData(null); }}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader><DialogTitle>{parsedCvData ? 'Review your profile' : 'Upload your CV'}</DialogTitle><DialogDescription>{parsedCvData ? 'Check and edit your extracted details before saving.' : 'Choose a PDF up to 5 MB. You can review all extracted details before saving.'}</DialogDescription></DialogHeader>
+          {parsedCvData ? <ProfileAutoFill data={parsedCvData} onSkip={() => { setCvDialogOpen(false); setParsedCvData(null); }} onSaved={() => { setCvDialogOpen(false); setParsedCvData(null); router.refresh(); }} /> : <CvUpload onParsed={setParsedCvData} />}
+        </DialogContent>
+      </Dialog>
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -275,6 +298,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             <div className="absolute -top-24 -right-24 w-48 h-48 bg-brand-red/20 dark:bg-brand-red/30 rounded-full blur-3xl opacity-50 group-hover/actions:opacity-100 transition-opacity duration-700" />
             <h2 className="text-xl font-bold mb-4 text-text-main relative z-10">Quick Actions</h2>
             <div className="flex flex-col gap-3 relative z-10">
+              {metrics.userType === 'employer' && <ActionButton label="Go to Employer Dashboard" icon={<Users className="h-4 w-4" />} href="/employer/dashboard" />}
               <ActionButton label="New Hunt" icon={<Search className="h-4 w-4" />} href="/hunts" />
               <ActionButton label="Generate Content" icon={<Sparkles className="h-4 w-4" />} href="/ai-tools" />
               <ActionButton label="Browse Network" icon={<Network className="h-4 w-4" />} href="/network" />

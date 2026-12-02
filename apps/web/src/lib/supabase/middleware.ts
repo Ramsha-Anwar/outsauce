@@ -54,7 +54,7 @@ export async function updateSession(request: NextRequest) {
     return clearSessionAndRedirect(request);
   }
 
-  const protectedPaths = ['/dashboard', '/hunts', '/leads', '/network', '/messages', '/ai-tools', '/settings', '/billing', '/admin'];
+  const protectedPaths = ['/dashboard', '/hunts', '/leads', '/network', '/ai-tools', '/settings', '/billing', '/admin'];
   if (!user && protectedPaths.some((path) => request.nextUrl.pathname.startsWith(path))) {
     return NextResponse.redirect(new URL('/login', request.url));
   }

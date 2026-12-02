@@ -1,17 +1,17 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { createClient } from '@/lib/supabase/client';
 import { createRealtimeAuthedClient } from '@/lib/supabase/realtime';
+import { apiClient } from '@/lib/api-client';
 import { BentoCard } from '@/components/ui/bento-card';
-import { MessageSquare, Network, Sparkles, AlertCircle, CheckCircle2, Bell, Trash2 } from 'lucide-react';
+import { BriefcaseBusiness, RefreshCw, AlertCircle, CheckCircle2, Bell } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 
 interface Notification {
   id: string;
-  type: 'message' | 'network' | 'system' | 'scrape';
+  type: 'job_match' | 'sync_complete' | 'system_alert';
   title: string;
   message: string;
   read: boolean;
@@ -24,21 +24,14 @@ export default function NotificationsPage() {
   const [loading, setLoading] = useState(true);
 
   const fetchNotifications = useCallback(async () => {
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-
-    const { data, error } = await supabase
-      .from('notifications')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false })
-      .limit(50);
-
-    if (data && !error) {
-      setNotifications(data as Notification[]);
+    try {
+      const data = await apiClient<Notification[]>('/api/notifications');
+      setNotifications(data);
+    } catch (error) {
+      console.error('Failed to load notifications:', error);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }, []);
 
     useEffect(() => {
@@ -78,32 +71,18 @@ export default function NotificationsPage() {
 
   async function markAsRead(id: string) {
     setNotifications(current => current.map(n => n.id === id ? { ...n, read: true } : n));
-    const supabase = createClient();
-    await supabase.from('notifications').update({ read: true }).eq('id', id);
+    await apiClient(`/api/notifications/${id}/mark-read`, { method: 'PATCH' });
   }
 
   async function markAllAsRead() {
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    
     setNotifications(current => current.map(n => ({ ...n, read: true })));
-    await supabase.from('notifications').update({ read: true }).eq('user_id', user.id).eq('read', false);
-  }
-
-  async function deleteNotification(e: React.MouseEvent, id: string) {
-    e.stopPropagation();
-    e.preventDefault();
-    setNotifications(current => current.filter(n => n.id !== id));
-    const supabase = createClient();
-    await supabase.from('notifications').delete().eq('id', id);
+    await apiClient('/api/notifications/mark-all-read', { method: 'PATCH' });
   }
 
   const getIcon = (type: string) => {
     switch (type) {
-      case 'message': return <MessageSquare className="h-5 w-5 text-blue-500" />;
-      case 'network': return <Network className="h-5 w-5 text-emerald-500" />;
-      case 'scrape': return <Sparkles className="h-5 w-5 text-amber-500" />;
+      case 'job_match': return <BriefcaseBusiness className="h-5 w-5 text-emerald-500" />;
+      case 'sync_complete': return <RefreshCw className="h-5 w-5 text-amber-500" />;
       default: return <AlertCircle className="h-5 w-5 text-brand-red" />;
     }
   };
@@ -128,7 +107,7 @@ export default function NotificationsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-text-main">Notifications</h1>
-          <p className="mt-1 text-sm text-text-muted">Stay updated with your latest alerts and messages.</p>
+          <p className="mt-1 text-sm text-text-muted">Stay updated with job matches, sync results, and system alerts.</p>
         </div>
         {notifications.some(n => !n.read) && (
           <Button variant="outline" size="sm" onClick={markAllAsRead} className="text-text-muted hover:text-text-main border-black/5 dark:border-white/5 bg-white/50 dark:bg-black/20 backdrop-blur-xl">
@@ -150,7 +129,7 @@ export default function NotificationsPage() {
             </div>
             <h3 className="text-xl font-semibold text-text-main">You&apos;re all caught up!</h3>
             <p className="text-sm text-text-muted mt-2 max-w-xs mx-auto">
-              When you receive new messages, network matches, or hunt results, they will appear here.
+              Job matches, completed syncs, and important system alerts will appear here.
             </p>
           </div>
         </BentoCard>
@@ -191,13 +170,6 @@ export default function NotificationsPage() {
                      {formatTime(notification.created_at)}
                    </span>
 
-                   <button
-                     onClick={(e) => deleteNotification(e, notification.id)} 
-                     className="p-2 rounded-full opacity-0 group-hover/notif:opacity-100 hover:bg-red-500/10 hover:text-red-500 text-text-muted transition-all duration-200 shrink-0"
-                     title="Delete notification"
-                   >
-                     <Trash2 className="h-4 w-4" />
-                   </button>
                  </div>
 
                  <p className="text-sm text-text-muted mt-2 ml-[60px] leading-relaxed">

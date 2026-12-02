@@ -13,7 +13,6 @@ import {
   Search,
   Sparkles,
   Database,
-  MessageSquare,
   Sun,
   Moon,
   Target,
@@ -402,13 +401,13 @@ export default function LandingPage() {
             />
             <BentoCard
               title="Professional Networking"
-              description="Connect with peers using our interest-based matching algorithm and chat in real-time."
-              icon={MessageSquare}
+              description="Discover peers using our interest-based matching algorithm."
+              icon={Users}
               className="min-w-[75vw] snap-center md:min-w-0"
             />
             <BentoCard
               title="Unified Dashboard"
-              description="Stop juggling 10 tabs. See your pipelines, messages, and hunt results in one premium interface."
+              description="Stop juggling 10 tabs. See your opportunities, pipelines, and hunt results in one premium interface."
               icon={Layers}
               className="min-w-[75vw] snap-center md:min-w-0 md:col-span-2 lg:col-span-1"
             />
@@ -650,7 +649,6 @@ export default function LandingPage() {
           <div className="flex gap-8 text-sm font-medium text-text-muted">
             <Link href="/privacy" className="hover:text-text-main transition-colors">Privacy</Link>
             <Link href="/terms" className="hover:text-text-main transition-colors">Terms</Link>
-            <Link href="/contact" className="hover:text-text-main transition-colors">Contact</Link>
           </div>
 
           <p className="text-sm text-text-muted">

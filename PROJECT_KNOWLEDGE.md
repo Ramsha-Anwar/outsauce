@@ -15,9 +15,9 @@
 
 ## Project purpose and shape
 
-**Product direction:** Outsauce is a Two-Sided AI Marketplace. Job seekers discover opportunities; Employers search for talent. The target workflow is career profile → permitted job-source synchronization → validated/deduplicated opportunities → evidence-based ranking → save/application tracking/feedback → Admin operations and evaluation. The source set must remain bounded and documented.
+**Product direction:** Outsauce is a Two-Sided AI Marketplace. Job seekers discover and save opportunities, including direct employer posts; employers post and manage jobs and search discoverable candidate profiles. The product also supports CV upload, parsing, and profile review. Scheduled durable source synchronization, the full Admin operations dashboard, and release hardening remain pending.
 
-**Current implementation snapshot:** The checked-in application has been successfully refactored from demo-only mock data to **6 Live API Adapters** (Himalayas, SkillzDunya, Remotive, Jobicy, RemoteOK, Arbeitnow). We are currently in PR-10 (AI Ranking). The Progress Tracker records PR-01, PR-01B, PR-01C (Lint), and PR-06 (Ingestion) as implemented and verified. Employer side is approved for post-PR-10. Legacy modules (networking, messaging, AI-writing, Stripe) remain in the repository but are deferred from the core FYP scope.
+**Current implementation snapshot (2026-12-02):** Six live API adapters (Himalayas, SkillzDunya, Remotive, Jobicy, RemoteOK, Arbeitnow) feed a unified opportunities model. `/opportunities` displays ranked external and employer-posted jobs with match scores/reasons and save state. Employers can post/manage jobs and search discoverable candidate profiles. Seekers can upload and parse a PDF CV, review extracted profile details, and save opportunities. PR-06 (Ingestion), PR-10 (AI Ranking/Evaluation), PR-11 (ranked feed integration), unified opportunities/save actions, and the implemented Employer/CV feature slices are complete. PR-07 durable sync, PR-09 full Admin operations, manual Supabase Cloud E2E, and PR-12 release hardening remain pending. Legacy networking, messaging, AI-writing, and Stripe modules remain deferred from the core FYP scope.
 
 The repository is a pnpm/Turborepo monorepo with three packages:
 
@@ -31,6 +31,15 @@ The main runtime ports are web `3000`, API `3001`; API routes use global `/api`.
 ## System and request flow
 
 ```text
+Job Seeker (Next.js)
+  ├─ Upload PDF CV → NestJS CV API → private Supabase Storage/cv_uploads
+  ├─ Review extracted skills/experience/education → profile update
+  └─ Unified opportunities feed → rule baseline + bounded AI ranking → save/unsave → saved list
+
+Employer (Next.js)
+  ├─ Employer-role protected dashboard → post/edit/soft-close direct jobs
+  └─ Search discoverable candidate profiles → candidate detail (privacy checked)
+
 Browser
   ├─ Next.js pages/components
   │    ├─ browser Supabase client ── Auth, selected direct RLS reads/writes, realtime
@@ -43,6 +52,9 @@ NestJS API
   ├─ ZodValidationPipe validates selected DTO bodies
   ├─ feature controller → service → Supabase service-role client (explicit user filters)
   ├─ current opportunity path: parallel sync via 6 adapters → deduplicate → upsert to DB (chunked by 20)
+  ├─ unified ranked feed: active external + employer-posted rows → rule baseline / bounded AI reranker → match score and reasons
+  ├─ CV parsing: authenticated PDF upload → text extraction → inference-only AI provider fallback → schema validation
+  ├─ employer jobs and candidate search; seeker saves use service-role mutations plus explicit ownership checks
   ├─ legacy scrapes: disabled/deprecated
   └─ n8n callback: disabled with HTTP 503 until a source/workflow is reviewed
 
@@ -76,7 +88,7 @@ A durable PostgreSQL-backed scheduler/worker before adding Redis/BullMQ (Will us
 
 A bounded, permitted source adapter; normalized opportunities and source observations; provenance, freshness, deduplication.
 
-A transparent rule-based ranking baseline and labeled evaluation dataset before optional semantic retrieval, AI reranking. (Currently in PR-10).
+A transparent rule-based ranking baseline, manually labeled evaluation dataset, AI reranking, and evaluation are implemented. Semantic retrieval remains optional and is not implemented.
 
 ## Database lifecycle and relationships
 
@@ -85,8 +97,9 @@ Migration order is filename order in supabase/migrations/. Migrations establish:
 | Table | Purpose / key relationships |
 |---|---|
 | profiles | One row per auth.users; professional data, role, discoverability, onboarding, admin/verification flags. Created by auth trigger. |
-| opportunities | NEW (PR-06): Canonical normalized job listings from 6 sources. Contains (source_key, external_id) constraint, remote regions, salary, and provenance. |
-| match_scores | PLANNED (PR-10): Stores AI and rule-based scores (0-100) and reasoning for a user-opportunity pair. |
+| opportunities | Canonical normalized external listings plus direct employer posts. Includes `job_type`, nullable `employer_id`, private `contact_email`, `description`, `is_active`, and `apply_url`, alongside source identity, status, freshness, salary, and provenance. Unique source identity supports external ingestion upserts. |
+| saved_opportunities | User-owned opportunity saves, unique by `(user_id, opportunity_id)`, with `saved_at` and optional notes. |
+| cv_uploads | User-owned CV upload metadata, storage path, parsing status, parsed JSON, and timestamps; rows are protected by RLS. |
 | scrape_jobs | Legacy hunt criteria. |
 | scrape_results | Legacy raw/normalized result rows linked to job and user. |
 | leads | User's saved/copy of opportunity data. |
@@ -113,19 +126,19 @@ Browser auth forms call Supabase Auth directly; callback route exchanges OAuth c
 
 ### Opportunities (New PR-06 Flow)
 
-Frontend loads /opportunities page. Fetches user profile skills (splits by comma, takes first skill as keyword).
+Frontend loads `/opportunities` and requests ranked results from `/api/opportunities/ranked`. It displays match scores and available match reasons. The page also fetches user profile skills (splits by comma, takes first skill as keyword) for synchronization.
 
 Triggers POST /api/opportunities/sync for all 6 sources in parallel (Promise.all).
 
 NestJS uses adapters to fetch, normalize, and validate. Chunks IDs by 20 to avoid Supabase URI limits. Upserts into opportunities.
 
-UI displays results with title, company, location, source badge, freshness badge, and provenance links.
+UI displays results with title, company, location, match score, expandable match reasons, source badge, status, and published date.
 
 ### AI Ranking (PR-10 Flow)
 
-`GET /api/opportunities/ranked` triggers the ranking service for ranked opportunities.
+`GET /api/opportunities/ranked` applies pagination and supported opportunity filters, then returns ranked opportunities with a `matchScore` object containing the score and available reasons.
 
-`AiRankerService` uses this provider fallback chain: OpenRouter NVIDIA Nemotron (`nvidia/nemotron-3-ultra-550b-a55b:free`) → direct Gemini (`gemini-1.5-flash`) → OpenRouter Baidu ERNIE (`baidu/ernie-5.5-flash-preview:free`).
+`AiRankerService` uses its configured provider sequence; the deterministic rule-based ranker remains available as the baseline/fallback for sparse data or AI failure. CV extraction uses the separate inference-only `AiService` fallback chain (Groq → Gemini → OpenRouter); it has no legacy AI-tools usage/billing hooks.
 
 `RuleBasedRankerService` provides a deterministic baseline for ranking and evaluation.
 
@@ -149,6 +162,12 @@ Billing API exposes plans, usage, subscription, Stripe checkout, portal, and Str
 
 Network service inserts notifications; notification bell/page read notifications directly through browser Supabase.
 
+### Employer and CV workflows
+
+Employer job management is handled by `/api/employers/jobs` and the employer role guard. Candidate search/detail are served by `/api/employers/search-candidates` and `/api/employers/candidates/:id`; detail/search only expose contact data when the candidate is discoverable. CV upload/parse/list routes are `/api/cv/upload`, `/api/cv/parse`, and `/api/cv/uploads`. The dashboard upload flow returns parsed data for user review; profile writes remain subject to the authenticated profile API and ownership checks.
+
+Seeker save actions use `POST`/`DELETE /api/opportunities/:id/save`; `GET /api/opportunities/saved` returns the current user's paginated saved items, including unavailable opportunities.
+
 ## Route and API reference
 
 API routes include global /api prefix. Unless noted, feature APIs require SupabaseAuthGuard.
@@ -160,8 +179,12 @@ API routes include global /api prefix. Unless noted, feature APIs require Supaba
 | GET /api/profile, POST /api/profile | Separate user_profiles resume/target role profile API. |
 | POST /api/opportunities/sync | NEW: Triggers adapter fetch, upserts to DB with 20-item chunking. |
 | GET /api/opportunities | NEW: Paginated list with filters (source, status, remote_region, q). |
-| GET /api/opportunities/ranked | NEW: Returns opportunities ranked by the AI ranking pipeline with provider fallback. |
+| GET /api/opportunities/ranked | Returns paginated and filtered ranked opportunities, including `matchScore` and its `reasons`, using the hybrid ranking pipeline and provider fallback. |
 | GET /api/opportunities/:id | NEW: Detail view of a single opportunity. |
+| POST /api/opportunities/:id/save, DELETE /api/opportunities/:id/save, GET /api/opportunities/saved | Save/unsave and list the authenticated seeker's saved opportunities. |
+| POST/GET /api/employers/jobs, PATCH/DELETE /api/employers/jobs/:id | Employer-role guarded create, list, update, and soft-close of the employer's own jobs. |
+| GET /api/employers/search-candidates, GET /api/employers/candidates/:id | Authenticated candidate search and privacy-checked candidate detail. |
+| POST /api/cv/upload, POST /api/cv/parse, GET /api/cv/uploads | Authenticated CV upload, parse, and upload history. |
 | POST /api/scrapes | Legacy demo hunt lifecycle (Deprecated). |
 | /api/leads | Lead list/create/bulk/detail/update/delete. |
 | /api/network/*, /api/messages/* | Legacy networking and messaging. |
@@ -174,6 +197,9 @@ API routes include global /api prefix. Unless noted, feature APIs require Supaba
 |---|---|
 | /opportunities, /opportunities/[id] | NEW: Job feed and detail view. Has "Sync Fresh Jobs" button (parallel sync). |
 | /dashboard | Main dashboard. |
+| /dashboard/saved | Paginated seeker saved-opportunity list. |
+| /employer/dashboard | Employer dashboard and candidate search. |
+| /employer/post-job, /employer/my-jobs | Employer job creation and own-post management. |
 | /admin/* | Admin dashboard sections. |
 | /settings/*, /onboarding | Account, scoring profile, password. |
 
@@ -190,10 +216,12 @@ API routes include global /api prefix. Unless noted, feature APIs require Supaba
 
 Demo Fixtures Deprecated: The scrapes module is legacy. Do not use it for new features. The core is now /opportunities.
 
-Auto-Delete: The frontend/backend logic auto-deletes stale jobs (14 days old) UNLESS the user has saved them (PR-08 feature pending).
+Lifecycle: Employer posts are soft-closed (`is_active=false`, status `closed`); the database also provides a stale-marking function for employer posts unseen for 30 days. Saved rows remain distinct from opportunity availability, and the saved page surfaces unavailable items. No 14-day auto-delete behavior is part of the unified opportunity flow.
 
 Parallel Sync: Frontend must use Promise.all for the 6 sync requests to prevent HTTP timeouts. API must chunk IDs by 20 for Supabase.
 
 Two profile stores. profiles is account/onboarding data; user_profiles is resume/target_roles/skills.
 
 Legacy Modules: Messaging, networking, Stripe, and generic AI writing are deferred. Do not build on them.
+
+Cloud migrations are represented by the versioned SQL files in `supabase/migrations/`; manual end-to-end verification against Supabase Cloud is still pending.

@@ -10,12 +10,12 @@ import { JobicyAdapter } from './adapters/jobicy.adapter';
 import { ArbeitnowAdapter } from './adapters/arbeitnow.adapter';
 import { RemoteOKAdapter } from './adapters/remoteok.adapter';
 import { RankingModule } from './ranking/ranking.module';
+import { SavedOpportunitiesModule } from '../saved-opportunities/saved-opportunities.module';
 
 @Module({
-  imports: [SupabaseModule,
-    RankingModule],
+  imports: [SupabaseModule, RankingModule, SavedOpportunitiesModule],
   controllers: [OpportunitiesController],
-    providers: [
+  providers: [
     HimalayasAdapter,
     SkillzDunyaAdapter,
     RemotiveAdapter,
@@ -25,6 +25,6 @@ import { RankingModule } from './ranking/ranking.module';
     OpportunitiesRepository,
     OpportunitiesService,
   ],
-  exports: [OpportunitiesService],
+  exports: [OpportunitiesService, OpportunitiesRepository],
 })
 export class OpportunitiesModule {}

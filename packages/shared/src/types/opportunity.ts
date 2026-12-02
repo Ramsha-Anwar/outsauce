@@ -7,19 +7,76 @@
 // Enums (string unions)
 // ---------------------------------------------------------------------------
 
-export type OpportunityStatus = 'open' | 'stale' | 'closed' | 'unknown';
+export type OpportunityStatus = "open" | "stale" | "closed" | "unknown";
 
-export type WorkMode = 'remote' | 'onsite' | 'hybrid' | 'unknown';
+export type OpportunityJobType = "external" | "employer_posted";
+
+export type WorkMode = "remote" | "onsite" | "hybrid" | "unknown";
 
 export type EmploymentType =
-  | 'full_time'
-  | 'part_time'
-  | 'contract'
-  | 'internship'
-  | 'temporary'
-  | 'unknown';
+  | "full_time"
+  | "part_time"
+  | "contract"
+  | "internship"
+  | "temporary"
+  | "unknown";
 
-export type SalaryPeriod = 'annual' | 'monthly' | 'hourly' | 'daily' | 'unknown';
+export type SalaryPeriod =
+  | "annual"
+  | "monthly"
+  | "hourly"
+  | "daily"
+  | "unknown";
+
+/** Public opportunity shape returned by the API feed and saved jobs endpoints. */
+export interface Opportunity {
+  id: string;
+  source_key: string;
+  external_id: string;
+  source_url: string;
+  title: string;
+  company_name: string | null;
+  location: string | null;
+  description_excerpt: string | null;
+  work_mode: WorkMode;
+  employment_type: EmploymentType;
+  seniority: string | null;
+  categories: string[];
+  remote_regions: string[];
+  salary_min: number | null;
+  salary_max: number | null;
+  salary_currency: string | null;
+  salary_period: SalaryPeriod;
+  status: OpportunityStatus;
+  published_at: string | null;
+  deadline: string | null;
+  apply_url: string | null;
+  job_type: OpportunityJobType;
+  is_saved?: boolean;
+  is_active?: boolean;
+  matchScore?: {
+    opportunityId: string;
+    score: number;
+    reasons: Array<{ field: string; detail: string; weight: number }>;
+    method: "rule_based" | "ai" | "fallback";
+    modelVersion: string;
+    scoredAt: string;
+  } | null;
+}
+
+export interface SavedOpportunityItem {
+  id: string;
+  saved_at: string;
+  notes: string | null;
+  opportunity: Opportunity;
+}
+
+export interface SavedOpportunitiesResponse {
+  items: SavedOpportunityItem[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
 
 // ---------------------------------------------------------------------------
 // Normalized opportunity (source-agnostic)
@@ -36,6 +93,7 @@ export interface NormalizedOpportunity {
   // Identity
   sourceKey: string; // e.g. 'himalayas' | 'skillzdunya'
   externalId: string; // source-native identifier, unique per source
+  jobType?: OpportunityJobType;
   sourceUrl: string; // canonical listing URL on the source
 
   // Core content
@@ -98,7 +156,7 @@ export type SourceResult =
 
 export interface SourceError {
   sourceKey: string;
-  code: 'network' | 'http' | 'parse' | 'rate_limit' | 'timeout' | 'unknown';
+  code: "network" | "http" | "parse" | "rate_limit" | "timeout" | "unknown";
   message: string;
   httpStatus?: number;
   retryAfterMs?: number;

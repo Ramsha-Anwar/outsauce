@@ -5,12 +5,12 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { createRealtimeAuthedClient } from '@/lib/supabase/realtime';
+import { apiClient } from '@/lib/api-client';
 import {
   LayoutDashboard,
   Search,
   Users,
   Globe,
-  MessageSquare,
   Sparkles,
   Settings,
   CreditCard,
@@ -43,7 +43,6 @@ const navItems = [
   { href: '/opportunities', label: 'Opportunities', icon: Briefcase },
   
   { href: '/network', label: 'Network', icon: Globe },
-  { href: '/messages', label: 'Messages', icon: MessageSquare },
   { href: '/ai-tools', label: 'AI Tools', icon: Sparkles },
   { href: '/notifications', label: 'Notifications', icon: Bell },
 ];
@@ -79,14 +78,11 @@ export function AppSidebar() {
 
     const [profileRes, countRes] = await Promise.all([
       supabase.from('profiles').select('is_admin').eq('id', user.id).single(),
-      supabase.from('notifications')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', user.id)
-        .eq('read', false)
+      apiClient<{ count: number }>('/api/notifications/unread-count').catch(() => ({ count: 0 }))
     ]);
 
     if (profileRes.data?.is_admin) setIsAdmin(true);
-    if (countRes.count !== null) setUnreadCount(countRes.count);
+    setUnreadCount(countRes.count);
   }, []);
 
   useEffect(() => {

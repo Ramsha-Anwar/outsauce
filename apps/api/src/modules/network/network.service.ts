@@ -118,22 +118,6 @@ export class NetworkService {
 
     if (error) throw error;
 
-    const { data: requester } = await sb
-      .from('profiles')
-      .select('full_name')
-      .eq('id', userId)
-      .single();
-
-    const requesterName = requester?.full_name?.trim() || 'Someone';
-
-    await sb.from('notifications').insert({
-      user_id: recipientId,
-      type: 'network',
-      title: 'New connection request',
-      message: `${requesterName} wants to connect with you.`,
-      link: '/network?tab=requests',
-    });
-
     return data;
   }
 
@@ -157,24 +141,6 @@ export class NetworkService {
       throw new ForbiddenException(
         'Connection not found, already resolved, or you are not the recipient',
       );
-    }
-
-    if (status === 'accepted') {
-      const { data: recipient } = await sb
-        .from('profiles')
-        .select('full_name')
-        .eq('id', userId)
-        .single();
-
-      const recipientName = recipient?.full_name?.trim() || 'Someone';
-
-      await sb.from('notifications').insert({
-        user_id: data.requester_id,
-        type: 'network',
-        title: 'Connection accepted',
-        message: `${recipientName} accepted your connection request.`,
-        link: '/network?tab=connections',
-      });
     }
 
     return data;
@@ -236,9 +202,7 @@ export class NetworkService {
         )
         .in('id', otherIds);
 
-      profilesById = Object.fromEntries(
-        (profiles ?? []).map((p) => [p.id, p]),
-      );
+      profilesById = Object.fromEntries((profiles ?? []).map((p) => [p.id, p]));
     }
 
     return (connections ?? []).map((c) => {

@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { BentoCard } from '@/components/ui/bento-card';
 import { apiClient } from '@/lib/api-client';
-import { Users, Activity, Sparkles, Shield, BarChart3, Mailbox, CreditCard } from 'lucide-react';
+import { Users, Activity, Sparkles, Shield, BarChart3, CreditCard } from 'lucide-react';
 
 interface Analytics {
   totalUsers: number;
@@ -120,7 +120,6 @@ export default function AdminOverviewPage() {
               <AdminToolButton href="/admin/users" label="User Management" icon={<Users className="h-4 w-4" />} />
               <AdminToolButton href="/admin/hunts" label="Hunting Health" icon={<BarChart3 className="h-4 w-4" />} />
               <AdminToolButton href="/admin/billing" label="Billing Overview" icon={<CreditCard className="h-4 w-4" />} />
-              <AdminToolButton href="/admin/contact" label="Support Inbox" icon={<Mailbox className="h-4 w-4" />} />
             </div>
           </BentoCard>
         </div>

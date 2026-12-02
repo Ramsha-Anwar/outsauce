@@ -5,8 +5,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type {
+  EmploymentType,
   OpportunitySourceAdapter,
   SearchCriteria,
+  SalaryPeriod,
+  WorkMode,
+  OpportunityStatus,
 } from '@outsauce/shared';
 import { RuleBasedRankerService } from './ranking/rule-based-ranker.service';
 import { AiRankerService } from './ranking/ai-ranker.service';
@@ -49,8 +53,8 @@ export class OpportunitiesService {
     private readonly remoteOkAdapter: RemoteOKAdapter,
     private readonly arbeitnowAdapter: ArbeitnowAdapter,
     private readonly repository: OpportunitiesRepository,
-    private readonly ruleBasedRanker: RuleBasedRankerService, 
-    private readonly aiRanker: AiRankerService, 
+    private readonly ruleBasedRanker: RuleBasedRankerService,
+    private readonly aiRanker: AiRankerService,
   ) {
     this.adapters = new Map<string, OpportunitySourceAdapter>([
       [this.himalayasAdapter.sourceKey, this.himalayasAdapter],
@@ -65,61 +69,95 @@ export class OpportunitiesService {
   async getRankedOpportunities(
     userId: string,
     filters: ListFilters,
-    useAi: boolean = true 
+    useAi: boolean = true,
   ) {
-    // 1. User ka profile fetch karein
-    const supabase = this.repository['supabaseService'].getAdminClient();
-    const { data: profile, error } = await supabase
-      .from('profiles')
-      .select('skills, headline, location')
-      .eq('id', userId)
-      .single();
-
-    if (error) throw error;
-
-    const userRankingProfile = {
-      skills: profile?.skills || [],
-      targetRoles: profile?.headline ? [profile.headline] : [],
-      location: profile?.location || null,
-      bio: null,
-    };
-
-    // 2. Jobs fetch karein (frontend se aaye filters ke sath)
-    const opportunitiesResponse: any = await this.repository.list(filters);
-    const opportunities = opportunitiesResponse.items || opportunitiesResponse;
-    const totalCount = opportunitiesResponse.totalCount || opportunities.length;
-
-    // 3. Score generate karein
-    let rankedResults: any[] = [];
-    
-    if (useAi) {
+    await this.repository.markStaleEmployerPosts();
+    const userRankingProfile = await this.repository.getUserProfile(userId);
+    const response = await this.repository.list(filters);
+    const normalized = response.items.map((row) => ({
+      row,
+      normalized: { ...this.toNormalized(row), externalId: row.id },
+    }));
+    const baseline = new Map(
+      normalized.map(({ row, normalized: job }) => [
+        row.id,
+        this.ruleBasedRanker.score(userRankingProfile, job),
+      ]),
+    );
+    const aiCandidates = useAi
+      ? [...baseline.entries()]
+          .sort((a, b) => b[1].score - a[1].score)
+          .slice(0, 20)
+      : [];
+    const aiIds = new Set(aiCandidates.map(([id]) => id));
+    const aiJobs = normalized
+      .filter(({ row }) => aiIds.has(row.id))
+      .map(({ normalized: job }) => job);
+    let aiScores = [] as Awaited<ReturnType<AiRankerService['scoreBatch']>>;
+    if (aiJobs.length) {
       try {
-        const aiScores = await this.aiRanker.scoreBatch(userRankingProfile, opportunities);
-        
-        rankedResults = opportunities.map((job: any) => {
-          const scoreData = aiScores.find((s: any) => s.opportunityId === job.externalId);
-          return { ...job, matchScore: scoreData || this.ruleBasedRanker.score(userRankingProfile, job) };
-        });
-      } catch (e) {
-        rankedResults = opportunities.map((job: any) => ({
-          ...job, 
-          matchScore: this.ruleBasedRanker.score(userRankingProfile, job)
-        }));
+        aiScores = await this.aiRanker.scoreBatch(userRankingProfile, aiJobs);
+      } catch (error) {
+        this.logger.warn(
+          `AI ranking failed; using baseline scores: ${(error as Error).message}`,
+        );
       }
-    } else {
-      rankedResults = opportunities.map((job: any) => ({
-        ...job, 
-        matchScore: this.ruleBasedRanker.score(userRankingProfile, job)
-      }));
     }
-
-    // 4. Score ke hisaab se sort karein
-    rankedResults.sort((a: any, b: any) => b.matchScore.score - a.matchScore.score);
-
-    // 5. Frontend ko exact wohi format wapas dein jo woh expect kar raha hai
+    const aiById = new Map(
+      aiScores.map((score) => [score.opportunityId, score]),
+    );
+    const savedIds = await this.repository.getSavedOpportunityIds(
+      userId,
+      response.items.map((row) => row.id),
+    );
+    const items = normalized
+      .map(({ row }) => {
+        const publicRow = { ...row };
+        delete publicRow.raw;
+        delete publicRow.contact_email;
+        delete publicRow.description;
+        const score = aiById.get(row.id) ?? baseline.get(row.id)!;
+        return {
+          ...publicRow,
+          job_type: row.job_type ?? 'external',
+          is_active: row.is_active ?? true,
+          is_saved: savedIds.has(row.id),
+          matchScore: score,
+        };
+      })
+      .sort((a, b) => b.matchScore.score - a.matchScore.score);
     return {
-      items: rankedResults,
-      totalCount: totalCount,
+      items,
+      totalCount: response.totalCount,
+      page: response.page,
+      pageSize: response.pageSize,
+    };
+  }
+
+  private toNormalized(row: OpportunityRow) {
+    return {
+      sourceKey: row.source_key,
+      externalId: row.external_id,
+      jobType: row.job_type ?? 'external',
+      sourceUrl: row.source_url,
+      title: row.title,
+      companyName: row.company_name,
+      location: row.location,
+      descriptionExcerpt: row.description_excerpt ?? row.description ?? null,
+      workMode: (row.work_mode ?? 'unknown') as WorkMode,
+      employmentType: (row.employment_type ?? 'unknown') as EmploymentType,
+      seniority: row.seniority,
+      categories: row.categories ?? [],
+      remoteRegions: row.remote_regions ?? [],
+      salaryMin: row.salary_min,
+      salaryMax: row.salary_max,
+      salaryCurrency: row.salary_currency,
+      salaryPeriod: (row.salary_period ?? 'unknown') as SalaryPeriod,
+      status: (row.status ?? 'unknown') as OpportunityStatus,
+      publishedAt: row.published_at,
+      deadline: row.deadline,
+      applyUrl: row.apply_url,
+      raw: {},
     };
   }
 
@@ -138,7 +176,9 @@ export class OpportunitiesService {
       );
     }
 
-    this.logger.log(`sync start: source=${sourceKey} criteria=${JSON.stringify(criteria)}`);
+    this.logger.log(
+      `sync start: source=${sourceKey} criteria=${JSON.stringify(criteria)}`,
+    );
     const result = await adapter.search(criteria);
 
     if (!result.ok) {
@@ -175,14 +215,37 @@ export class OpportunitiesService {
   }
 
   async list(filters: ListFilters) {
-    return this.repository.list(filters);
+    await this.repository.markStaleEmployerPosts();
+    const result = await this.repository.list(filters);
+    return {
+      ...result,
+      items: result.items.map((row) => {
+        const publicRow = { ...row };
+        delete publicRow.raw;
+        delete publicRow.contact_email;
+        delete publicRow.description;
+        return {
+          ...publicRow,
+          job_type: row.job_type ?? 'external',
+          is_active: row.is_active ?? true,
+        };
+      }),
+    };
   }
 
-  async getById(id: string): Promise<OpportunityRow> {
+  async getById(id: string): Promise<Omit<OpportunityRow, 'raw'>> {
     const item = await this.repository.findById(id);
     if (!item) {
       throw new NotFoundException(`Opportunity '${id}' not found`);
     }
-    return item;
+    const publicItem = { ...item };
+    delete publicItem.raw;
+    if (
+      item.job_type === 'employer_posted' &&
+      (!item.is_active || item.status === 'closed')
+    ) {
+      delete publicItem.contact_email;
+    }
+    return publicItem;
   }
 }

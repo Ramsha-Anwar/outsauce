@@ -92,7 +92,6 @@ export function AuthLayoutClient({ children }: { children: React.ReactNode }) {
           <div className="flex gap-8 text-sm font-semibold text-text-muted">
             <Link href="/privacy" className="hover:text-brand-red transition-colors">Privacy</Link>
             <Link href="/terms" className="hover:text-brand-red transition-colors">Terms</Link>
-            <Link href="/contact" className="hover:text-brand-red transition-colors">Contact</Link>
           </div>
 
           <p className="text-sm font-medium text-text-muted">

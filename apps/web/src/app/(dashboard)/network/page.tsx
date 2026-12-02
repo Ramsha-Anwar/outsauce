@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { MapPin, MessageSquare, Check, X, UserPlus } from 'lucide-react';
+import { MapPin, Check, X, UserPlus } from 'lucide-react';
 
 interface DiscoveredUser {
   id: string;
@@ -59,7 +59,6 @@ const USER_TYPE_LABELS: Record<string, string> = {
 };
 
 function NetworkContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get('tab');
   const initialTab =
@@ -176,23 +175,6 @@ function NetworkContent() {
       );
     } finally {
       setBusy(connection.id, false);
-    }
-  }
-
-  async function handleMessage(otherUserId: string) {
-    try {
-      const conv = await apiClient<{ id: string }>(
-        '/api/messages/conversations',
-        {
-          method: 'POST',
-          body: JSON.stringify({ recipient_id: otherUserId }),
-        },
-      );
-      router.push(`/messages/${conv.id}`);
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : 'Failed to open conversation',
-      );
     }
   }
 
@@ -432,15 +414,6 @@ function NetworkContent() {
                 <ConnectionRow
                   key={c.id}
                   user={c.other_user}
-                  actions={
-                    <Button
-                      size="sm"
-                      onClick={() => handleMessage(c.other_user.id)}
-                    >
-                      <MessageSquare className="h-4 w-4 mr-1.5" />
-                      Message
-                    </Button>
-                  }
                 />
               ))}
             </div>
@@ -460,7 +433,7 @@ function ConnectionRow({
 }: {
   user: ConnectionUser;
   note?: string | null;
-  actions: React.ReactNode;
+  actions?: React.ReactNode;
   busy?: boolean;
   statusLabel?: string;
 }) {

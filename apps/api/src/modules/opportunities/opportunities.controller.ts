@@ -15,11 +15,15 @@ import type { SyncOpportunitiesInput } from './dto/opportunities.dto';
 import { OpportunitiesService } from './opportunities.service';
 import type { OpportunityStatus } from '@outsauce/shared';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { SavedOpportunitiesService } from '../saved-opportunities/saved-opportunities.service';
 
 @Controller('opportunities')
 @UseGuards(SupabaseAuthGuard)
 export class OpportunitiesController {
-  constructor(private readonly service: OpportunitiesService) {}
+  constructor(
+    private readonly service: OpportunitiesService,
+    private readonly savedService: SavedOpportunitiesService,
+  ) {}
 
   @Post('sync')
   sync(
@@ -31,7 +35,7 @@ export class OpportunitiesController {
 
   @Get('ranked')
   getRanked(
-    @CurrentUser() user: any,
+    @CurrentUser() user: { id: string },
     @Query('useAi') useAi?: string,
     @Query('source_key') sourceKey?: string,
     @Query('status') status?: string,
@@ -39,7 +43,7 @@ export class OpportunitiesController {
     @Query('page') page?: string,
     @Query('page_size') pageSize?: string,
   ) {
-    const shouldUseAi = useAi !== 'false'; 
+    const shouldUseAi = useAi !== 'false';
     const filters = {
       sourceKey,
       status: status as OpportunityStatus | undefined,
@@ -47,7 +51,7 @@ export class OpportunitiesController {
       page: page ? parseInt(page, 10) || 1 : 1,
       pageSize: pageSize ? parseInt(pageSize, 10) || 20 : 20,
     };
-    
+
     return this.service.getRankedOpportunities(user.id, filters, shouldUseAi);
   }
 
@@ -68,6 +72,19 @@ export class OpportunitiesController {
       page: page ? parseInt(page, 10) || 1 : 1,
       pageSize: pageSize ? parseInt(pageSize, 10) || 20 : 20,
     });
+  }
+
+  @Get('saved')
+  getSaved(
+    @CurrentUser() user: { id: string },
+    @Query('page') page?: string,
+    @Query('page_size') pageSize?: string,
+  ) {
+    return this.savedService.getSaved(
+      user.id,
+      Number(page) || 1,
+      Number(pageSize) || 20,
+    );
   }
 
   @Get(':id')

@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
   NormalizedOpportunity,
   OpportunityStatus,
+  OpportunityJobType,
   EmploymentType,
   WorkMode,
   SalaryPeriod,
@@ -38,6 +39,11 @@ export interface OpportunityRow {
   raw: unknown;
   created_at: string;
   updated_at: string;
+  job_type?: OpportunityJobType;
+  employer_id?: string | null;
+  contact_email?: string | null;
+  description?: string | null;
+  is_active?: boolean;
 }
 
 export interface ListFilters {
@@ -47,6 +53,7 @@ export interface ListFilters {
   q?: string;
   page?: number;
   pageSize?: number;
+  jobType?: OpportunityJobType;
 }
 
 export interface ListResult {
@@ -73,11 +80,12 @@ export function rowToNormalized(row: OpportunityRow): NormalizedOpportunity {
   return {
     sourceKey: row.source_key,
     externalId: row.external_id,
+    jobType: row.job_type ?? 'external',
     sourceUrl: row.source_url,
     title: row.title,
     companyName: row.company_name,
     location: row.location,
-    descriptionExcerpt: row.description_excerpt,
+    descriptionExcerpt: row.description_excerpt ?? row.description ?? null,
     workMode: (row.work_mode as WorkMode) ?? 'unknown',
     employmentType: (row.employment_type as EmploymentType) ?? 'unknown',
     seniority: row.seniority,
@@ -125,11 +133,17 @@ export class OpportunitiesRepository {
       return { skills: [], targetRoles: [], location: null, bio: null };
     }
 
+    const profile = data as {
+      skills?: string[] | null;
+      headline?: string | null;
+      location?: string | null;
+      bio?: string | null;
+    };
     return {
-      skills: data.skills ?? [],
-      targetRoles: data.headline ? [data.headline] : [],
-      location: data.location ?? null,
-      bio: data.bio ?? null,
+      skills: profile.skills ?? [],
+      targetRoles: profile.headline ? [profile.headline] : [],
+      location: profile.location ?? null,
+      bio: profile.bio ?? null,
     };
   }
 
@@ -196,6 +210,11 @@ export class OpportunitiesRepository {
         published_at: item.publishedAt,
         deadline: item.deadline,
         apply_url: item.applyUrl,
+        job_type: 'external',
+        employer_id: null,
+        contact_email: null,
+        description: null,
+        is_active: item.status !== 'closed',
         last_seen_at: now,
         last_checked_at: now,
         raw: item.raw,
@@ -211,9 +230,7 @@ export class OpportunitiesRepository {
 
     if (upsertError) {
       this.logger.error(`upsertMany upsert failed: ${upsertError.message}`);
-      throw new Error(
-        `Failed to upsert opportunities: ${upsertError.message}`,
-      );
+      throw new Error(`Failed to upsert opportunities: ${upsertError.message}`);
     }
 
     return {
@@ -233,11 +250,14 @@ export class OpportunitiesRepository {
     let query = client
       .from('opportunities')
       .select('*', { count: 'exact' })
+      .eq('is_active', true)
+      .neq('status', 'closed')
       .order('last_seen_at', { ascending: false })
       .range(from, to);
 
     if (filters.sourceKey) query = query.eq('source_key', filters.sourceKey);
     if (filters.status) query = query.eq('status', filters.status);
+    if (filters.jobType) query = query.eq('job_type', filters.jobType);
     if (filters.remoteRegion) {
       query = query.contains('remote_regions', [filters.remoteRegion]);
     }
@@ -264,17 +284,55 @@ export class OpportunitiesRepository {
 
   async findById(id: string): Promise<OpportunityRow | null> {
     const client: SupabaseClient = this.supabaseService.getAdminClient();
-    const { data, error } = await client
+    const { data, error } = (await client
       .from('opportunities')
       .select('*')
       .eq('id', id)
-      .maybeSingle();
+      .maybeSingle()) as unknown as {
+      data: OpportunityRow | null;
+      error: { message: string } | null;
+    };
 
     if (error) {
       this.logger.error(`findById failed: ${error.message}`);
       throw new Error(`Failed to fetch opportunity: ${error.message}`);
     }
 
-    return (data as OpportunityRow | null) ?? null;
+    return data;
+  }
+
+  async getSavedOpportunityIds(
+    userId: string,
+    opportunityIds: string[],
+  ): Promise<Set<string>> {
+    if (opportunityIds.length === 0) return new Set();
+    const { data, error } = (await this.supabaseService
+      .getAdminClient()
+      .from('saved_opportunities')
+      .select('opportunity_id')
+      .eq('user_id', userId)
+      .in('opportunity_id', opportunityIds)) as unknown as {
+      data: Array<{ opportunity_id: string }> | null;
+      error: { message: string } | null;
+    };
+    if (error) {
+      this.logger.error(`getSavedOpportunityIds failed: ${error.message}`);
+      throw new Error('Could not load saved opportunity state.');
+    }
+    return new Set((data ?? []).map((row) => row.opportunity_id));
+  }
+
+  async markStaleEmployerPosts(): Promise<number> {
+    const { data, error } = (await this.supabaseService
+      .getAdminClient()
+      .rpc('mark_stale_employer_opportunities')) as unknown as {
+      data: number | null;
+      error: { message: string } | null;
+    };
+    if (error) {
+      this.logger.error(`markStaleEmployerPosts failed: ${error.message}`);
+      throw new Error('Could not update stale employer posts.');
+    }
+    return Number(data ?? 0);
   }
 }

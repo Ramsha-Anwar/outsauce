@@ -9,12 +9,15 @@ import { LeadsModule } from './modules/leads/leads.module';
 import { ExportModule } from './modules/export/export.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { NetworkModule } from './modules/network/network.module';
-import { MessagesModule } from './modules/messages/messages.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { AiToolsModule } from './modules/ai-tools/ai-tools.module';
+import { CvModule } from './modules/cv/cv.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { HealthModule } from './modules/health/health.module';
+import { EmployerModule } from './modules/employer/employer.module';
 
 import { ProfileModule } from './modules/profile/profile.module';
+import { EmployerJobsModule } from './modules/employer-jobs/employer-jobs.module';
 
 @Module({
   imports: [
@@ -29,10 +32,13 @@ import { ProfileModule } from './modules/profile/profile.module';
     ExportModule,
     BillingModule,
     NetworkModule,
-    MessagesModule,
+    NotificationsModule,
     AiToolsModule,
+    CvModule,
     AdminModule,
     HealthModule,
+    EmployerModule,
+    EmployerJobsModule,
   ],
 })
 export class AppModule {}

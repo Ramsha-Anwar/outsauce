@@ -370,7 +370,6 @@ export default function LearnMorePage() {
           <div className="flex gap-8 text-sm font-medium text-text-muted">
             <Link href="/privacy" className="hover:text-text-main transition-colors">Privacy</Link>
             <Link href="/terms" className="hover:text-text-main transition-colors">Terms</Link>
-            <Link href="/contact" className="hover:text-text-main transition-colors">Contact</Link>
           </div>
 
           <p className="text-sm text-text-muted">

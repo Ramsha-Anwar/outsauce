@@ -1,7 +1,7 @@
 
 # Outsauce: Complete Refactor and Fix Plan
 
-**Plan status:** PR-06 (Data Ingestion) and PR-10 (AI Ranking & Evaluation) are complete.
+**Plan status (2026-12-02):** PR-06 (Ingestion), PR-10 (AI Ranking/Evaluation), PR-11 ranked-feed integration, unified opportunities/save actions, and the implemented Employer/CV feature slices are complete. PR-07 durable sync, PR-09 full Admin operations, manual Supabase Cloud E2E, and PR-12 release hardening remain pending.
 **Basis:** `PROJECT_CRITICAL_REVIEW.md` and `PROJECT_KNOWLEDGE.md`.
 **Evidence caveat:** The existing review is source/configuration inspection. Recheck each item against the current branch and deployed environment before changing it.
 
@@ -23,7 +23,7 @@ Job seekers spend time searching multiple job sources and manually deciding whic
 
 ### Product boundary
 
-- The primary evaluated user is a **job seeker**. (Employer side is approved as a future extension for a two-sided marketplace).
+- The product supports two user flows: job seekers discover/save opportunities and employers post/manage jobs and search discoverable candidates. The Employer Side is implemented as a priority slice following PR-10; remaining operations/release work is tracked separately.
 - The initial project must support a bounded, documented set of job sources and job categories.
 - “Always on” means scheduled, source-specific synchronization at an appropriate frequency.
 - Use official APIs, feeds, approved datasets, employer-provided data, or other sources for which the project has a defensible right to collect and display the data.
@@ -105,7 +105,7 @@ B4. Make scheduled work durable, cancellable, and idempotent
 Implementation status (2026-11-30): PARTIAL. Core ingestion is handled synchronously in NestJS via /api/opportunities/sync. Scheduled CRON execution and webhook orchestration are deferred to PR-07 (n8n integration).
 
 B5. Schedule syncs without pretending to cover the whole web
-Implementation status (2026-11-30): PARTIAL. Freshness handled via last_seen_at. Stale jobs auto-delete after 14 days in UI. n8n will handle scheduling.
+Implementation status (2026-12-02): PARTIAL. External-source freshness uses `last_seen_at`; employer posts can be soft-closed and marked stale after 30 days by the database function. Durable scheduled synchronization remains deferred to PR-07. No 14-day auto-delete is part of the unified opportunity lifecycle.
 
 C. Canonical data model and ORM — P1
 C1. Establish one canonical user professional profile
@@ -113,7 +113,7 @@ Review finding: profiles and user_profiles have overlapping responsibilities.
 Implementation status (2026-11-30): DEFERRED. Kept both for now. User profile in profiles is used for matching.
 
 C2. Clarify opportunity/listing lifecycle
-Implementation status (2026-11-30): DONE. opportunities table defines the lifecycle. Save state will be handled in PR-08.
+Implementation status (2026-12-02): DONE for the unified opportunity and save lifecycle. External and employer-posted rows share `opportunities`; employer posts support soft close/stale status, and seekers can save/unsave and view unavailable saved jobs. Application tracking and feedback remain outside the implemented save slice.
 
 C3. Choose one usage and plan source of truth
 Implementation status (2026-11-30): DEFERRED. Billing/Stripe is out of core scope.
@@ -123,19 +123,19 @@ Implementation status (2026-11-30): DEFERRED. User decided to skip PR-05 (Drizzl
 
 D. AI, retrieval, and RAG — P1
 D1. Define AI's responsibility
-Implementation status (2026-12-01): **DONE**. AI operates on stored verified opportunities.
+Implementation status (2026-12-02): **DONE**. AI operates on stored opportunity/profile evidence; it does not create job listings.
 
 D2. Make profile extraction reviewable
-Implementation status (2026-11-30): IN PROGRESS (Employer Side). CV Parsing will extract structured fields, which the user can review.
+Implementation status (2026-12-02): **DONE**. CV extraction is schema-validated and parsed profile data is presented for seeker review; ranked opportunity explanations are displayed to users.
 
 D3. Build a hybrid matching pipeline with a baseline
-Implementation status (2026-12-01): **DONE**. AI ranking implemented with OpenRouter (NVIDIA Nemotron, Baidu ERNIE) and Gemini fallback. The deterministic rule-based baseline is implemented.
+Implementation status (2026-12-02): **DONE**. Ranked opportunities use a deterministic rule baseline and bounded AI reranking/fallback. CV extraction separately uses the inference-only Groq → Gemini → OpenRouter AiService chain.
 
 D4. Implement the RAG feature as a product feature
-Implementation status (2026-11-30): DEFERRED (PR-11).
+Implementation status (2026-11-30): DEFERRED. User-facing RAG remains outside the implemented ranking and explanation feature.
 
 D5. Add AI evaluation, versioning, and operational safeguards
-Implementation status (2026-12-01): **DONE**. Evaluation dataset (sample) is built. Metrics: P@10, NDCG@10, Label Agreement, Spearman correlation.
+Implementation status (2026-12-02): **DONE for evaluation and hybrid fallback.** Evaluated on 75 test pairs from a 500-job manually labeled dataset. Label Agreement: AI 96.0% vs Rule-Based 93.3%; Spearman Rank: AI 0.594 vs Rule-Based 0.456; NDCG@10: Rule-Based 0.898 vs AI 0.809. AI performed better on label agreement/ranking order; rule-based performed better on NDCG@10 amid sparse descriptions. Hybrid fallback is retained. Full operational model/version dashboarding remains deferred with PR-09.
 
 E. Security, privacy, and authorization — P0
 E1. Fix and test contact submission access
@@ -269,13 +269,16 @@ Add integration tests. (Pending)
 
 Reconcile docs. (In Progress)
 
-Employer Side (CV Parsing + Candidate Search) (Post-PR-10)
+Employer Side (CV Parsing + Candidate Search) (Implemented as a priority slice post-PR-10; manual Cloud E2E remains pending)
+
+Unified opportunities and seeker save/unsave (implemented alongside the Employer Side slice; application tracking/feedback remain outside this slice)
 
 7. Definition of done for the refactor
 □ Product/data truth: 6 live sources implemented and traceable.
 □ Workflow/backend: Core ingestion via NestJS working.
 ☑ AI/evaluation: Baseline and sample labeled evaluation are reproducible. AI integration and evaluation pipeline are complete and working with free tiers.
 □ Employer Side: CV Parsing and Candidate search working.
+□ Unified opportunity feed includes employer posts and seeker save state.
 □ Security/quality: Web lint clean (0/0). Secrets server-side.
 □ Clean migration, typecheck, lint, build, and relevant tests pass.
 □ Stale feature claims and tests are removed or corrected.
