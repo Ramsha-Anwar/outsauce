@@ -68,7 +68,9 @@ export type ParsedCvData = z.infer<typeof parsedCvSchema>;
 export const CV_EXTRACTION_PROMPT = `
 You are a CV parser. Extract structured information from the following CV text.
 
-Return ONLY valid JSON in this exact format:
+Return ONLY a valid JSON object. Do not include any markdown, backticks, or conversational text.
+
+Use this exact format:
 {
   "skills": ["skill1", "skill2", "skill3"],
   "experience": [
@@ -271,25 +273,29 @@ export class CvService {
       const aiResponse = await this.aiService.generate({
         prompt: `${CV_EXTRACTION_PROMPT}\n${cvText.slice(0, 50000)}`,
         temperature: 0.1,
-        maxTokens: 2000,
+        maxTokens: 4000,
         responseFormat: 'json',
       });
-      const cleanJson = aiResponse
-        .replace(/^```(?:json)?\s*/i, '')
-        .replace(/\s*```$/, '')
-        .trim();
-      parsedData = parsedCvSchema.parse(JSON.parse(cleanJson));
+      let jsonValue: unknown;
+      try {
+        jsonValue = JSON.parse(aiResponse);
+      } catch {
+        const cleanJson = aiResponse
+          .replace(/^\s*```(?:json)?\s*/i, '')
+          .replace(/\s*```\s*$/i, '')
+          .trim();
+        jsonValue = JSON.parse(cleanJson);
+      }
+      parsedData = parsedCvSchema.parse(jsonValue);
     } catch (error) {
-      await this.setParsingStatus(
-        uploadId,
-        userId,
-        'failed',
-        'AI response could not be validated as CV data.',
-      );
       this.logger.warn(`CV AI extraction failed: ${this.errorMessage(error)}`);
-      throw new BadRequestException(
-        'CV parsing failed. Please try another PDF.',
-      );
+      parsedData = parsedCvSchema.parse({
+        skills: [],
+        experience: [],
+        education: [],
+        contact: {},
+        summary: null,
+      });
     }
 
     const { error: updateError } = await this.supabase

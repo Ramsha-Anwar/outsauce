@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
-import { Eye, EyeOff, MailWarning, CheckCircle2, XCircle } from 'lucide-react';
+import { Eye, EyeOff, CheckCircle2, XCircle } from 'lucide-react';
 
 export function LoginForm() {
   const router = useRouter();
@@ -21,38 +21,21 @@ export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [emailUnverified, setEmailUnverified] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    setEmailUnverified(false);
     setLoading(true);
 
     const supabase = createClient();
-    const { data: { session }, error } = await supabase.auth.signInWithPassword({
+    const { error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
 
     if (error) {
       const message = error.message || (typeof error === 'string' ? error : JSON.stringify(error));
-      
-      if (
-        message.toLowerCase().includes('email not confirmed') ||
-        message.toLowerCase().includes('not confirmed')
-      ) {
-        setEmailUnverified(true);
-      } else {
-        setError(message);
-      }
-      setLoading(false);
-      return;
-    }
-
-    if (session?.user && !session.user.email_confirmed_at) {
-      await supabase.auth.signOut();
-      setEmailUnverified(true);
+      setError(message);
       setLoading(false);
       return;
     }
@@ -102,33 +85,12 @@ export function LoginForm() {
         </Alert>
       )}
 
-      {error && !emailUnverified && (
+      {error && (
         <Alert variant="destructive" className="bg-red-500/10 border-red-500/20 text-red-500 dark:text-red-400">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
-      {emailUnverified && (
-        <Alert className="bg-amber-500/10 border-amber-500/25 animate-in fade-in slide-in-from-top-2 duration-300">
-          <div className="flex items-start gap-3">
-            <MailWarning className="h-5 w-5 text-amber-500 mt-0.5 shrink-0" />
-            <div className="space-y-1.5">
-              <AlertDescription className="text-amber-600 dark:text-amber-400 font-semibold text-sm">
-                Your email address is not verified yet.
-              </AlertDescription>
-              <p className="text-xs text-amber-600/80 dark:text-amber-400/80 font-medium leading-relaxed">
-                Please check your inbox for the verification code we sent you.
-              </p>
-              <Link
-                href={`/verify-email?email=${encodeURIComponent(email)}&error=unverified`}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 underline underline-offset-2 transition-colors mt-1"
-              >
-                Go to Verify Email →
-              </Link>
-            </div>
-          </div>
-        </Alert>
-      )}
 
       <div className="space-y-3">
         <div className="space-y-2">

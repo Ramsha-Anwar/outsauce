@@ -51,7 +51,7 @@ export function SignupForm() {
       return;
     }
 
-    router.push(`/verify-email?email=${encodeURIComponent(email)}`);
+    router.push('/onboarding');
   }
 
   async function handleGoogleSignup() {

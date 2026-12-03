@@ -9,15 +9,12 @@ import { apiClient } from '@/lib/api-client';
 import {
   LayoutDashboard,
   Search,
-  Users,
-  Globe,
-  Sparkles,
   Settings,
-  CreditCard,
   LogOut,
   Bell,
   Shield,
-  Briefcase, // ✅ Added Briefcase icon
+  Briefcase,
+  UserRound,
 } from 'lucide-react';
 import { OutsauceLogo } from '@/components/OutsauceLogo';
 import {
@@ -34,23 +31,22 @@ import {
   SidebarSeparator,
 } from '@/components/ui/sidebar';
 
-const navItems = [
+const candidateNavItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/hunts', label: 'Hunts', icon: Search },
-  { href: '/leads', label: 'Leads', icon: Users },
-  
-  // ✅ Added Opportunities Link
-  { href: '/opportunities', label: 'Opportunities', icon: Briefcase },
-  
-  { href: '/network', label: 'Network', icon: Globe },
-  { href: '/ai-tools', label: 'AI Tools', icon: Sparkles },
+  { href: '/opportunities', label: 'Find Jobs', icon: Search },
+  { href: '/dashboard/saved', label: 'Saved Jobs', icon: Briefcase },
+  { href: '/notifications', label: 'Notifications', icon: Bell },
+  { href: '/settings/profile', label: 'Profile', icon: UserRound },
+];
+
+const employerNavItems = [
+  { href: '/employer', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/employer/jobs', label: 'My Jobs', icon: Briefcase },
+  { href: '/employer/search', label: 'Search Candidates', icon: Search },
   { href: '/notifications', label: 'Notifications', icon: Bell },
 ];
 
-const bottomItems = [
-  { href: '/settings', label: 'Settings', icon: Settings },
-  { href: '/billing', label: 'Billing', icon: CreditCard },
-];
+const bottomItems = [{ href: '/settings', label: 'Settings', icon: Settings }];
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -69,6 +65,9 @@ export function AppSidebar() {
 
   const [unreadCount, setUnreadCount] = useState(0);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [userType, setUserType] = useState<'job_seeker' | 'employer'>('job_seeker');
+  const navItems = userType === 'employer' ? employerNavItems : candidateNavItems;
+  const dashboardHref = userType === 'employer' ? '/employer' : '/dashboard';
 
   const fetchUnread = useCallback(async () => {
     const supabase = createClient();
@@ -77,11 +76,12 @@ export function AppSidebar() {
     if (!user) return;
 
     const [profileRes, countRes] = await Promise.all([
-      supabase.from('profiles').select('is_admin').eq('id', user.id).single(),
+      supabase.from('profiles').select('is_admin, user_type').eq('id', user.id).single(),
       apiClient<{ count: number }>('/api/notifications/unread-count').catch(() => ({ count: 0 }))
     ]);
 
     if (profileRes.data?.is_admin) setIsAdmin(true);
+    setUserType(profileRes.data?.user_type === 'employer' ? 'employer' : 'job_seeker');
     setUnreadCount(countRes.count);
   }, []);
 
@@ -113,7 +113,7 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon" className="bg-black/[0.02] dark:bg-[#020617]/80 border-r border-black/[0.06] dark:border-white/[0.06] backdrop-blur-2xl shadow-[4px_0_24px_rgba(0,0,0,0.02)] dark:shadow-[4px_0_24px_rgba(0,0,0,0.2)]">
       <SidebarHeader className="p-4 flex items-center justify-center">
-        <Link href="/dashboard" className="flex items-center gap-2 group outline-none">
+        <Link href={dashboardHref} className="flex items-center gap-2 group outline-none">
           <div className="group-data-[collapsible=icon]:hidden w-full pl-1">
             <OutsauceLogo className="h-10 transition-transform duration-300 group-hover:scale-105" />
           </div>

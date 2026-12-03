@@ -1,381 +1,90 @@
-"use client";
+﻿"use client";
 
-import { useState, useEffect, useSyncExternalStore } from "react";
-import { motion, useScroll } from "framer-motion";
+import { useSyncExternalStore } from "react";
+import { motion } from "framer-motion";
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { EtherealDust } from "../../components/EtherealDust";
 import { OutsauceLogo } from "../../components/OutsauceLogo";
 import { Button } from "../../components/ui/button";
-import {
-  Sun,
-  Moon,
-  Quote,
-  ArrowLeft
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, BriefcaseBusiness, FileText, Search, Sparkles, UsersRound } from "lucide-react";
 
 function useMounted() {
-  return useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
+  return useSyncExternalStore(() => () => {}, () => true, () => false);
 }
 
+const sections = [
+  { id: "opportunity-gap", label: "The Opportunity Gap" },
+  { id: "ai-advantage", label: "The AI Advantage" },
+  { id: "two-sided-efficiency", label: "Two-Sided Efficiency" },
+];
+
 export default function LearnMorePage() {
-  const { theme, setTheme } = useTheme();
+  const { theme } = useTheme();
   const mounted = useMounted();
-  const { scrollYProgress } = useScroll();
-  const [activeSection, setActiveSection] = useState("the-broken-market");
-
-  useEffect(() => {
-    const handleScroll = () => {
-      const sections = ["the-broken-market", "the-architecture", "the-visual-crm", "the-ai-edge", "the-network-effect"];
-      let currentSection = sections[0];
-      
-      for (const section of sections) {
-        const element = document.getElementById(section);
-        if (element) {
-          const rect = element.getBoundingClientRect();
-          if (rect.top <= 250) {
-            currentSection = section;
-          }
-        }
-      }
-      setActiveSection(currentSection);
-    };
-
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  const isLightMode = theme === "light";
-
-  const navLinks = [
-    { id: "the-broken-market", label: "01. The Broken Market" },
-    { id: "the-architecture", label: "02. The Architecture" },
-    { id: "the-visual-crm", label: "03. The Visual CRM" },
-    { id: "the-ai-edge", label: "04. The AI Edge" },
-    { id: "the-network-effect", label: "05. The Network Effect" }
-  ];
-
-  const scrollToSection = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
-    e.preventDefault();
-    const element = document.getElementById(id);
-    if (element) {
-      const offset = 120;
-      const bodyRect = document.body.getBoundingClientRect().top;
-      const elementRect = element.getBoundingClientRect().top;
-      const elementPosition = elementRect - bodyRect;
-      const offsetPosition = elementPosition - offset;
-
-      window.scrollTo({
-        top: offsetPosition,
-        behavior: "smooth"
-      });
-    }
-  };
 
   return (
-    <div className="relative min-h-screen selection:bg-brand-red/30 selection:text-text-main font-sans flex flex-col">
-      <motion.div
-        className="fixed top-0 left-0 right-0 h-[2px] bg-brand-red origin-left z-[100] shadow-[0_0_10px_rgba(196,30,30,0.8)]"
-        style={{ scaleX: scrollYProgress }}
-      />
-
-      {mounted && <EtherealDust isLightMode={isLightMode} />}
-
-      <motion.nav
-        initial={{ y: -100, x: "-50%", opacity: 0 }}
-        animate={{ y: 0, x: "-50%", opacity: 1 }}
-        transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] as const }}
-        className="fixed top-6 left-1/2 z-50 flex items-center justify-between rounded-full px-3 py-2 backdrop-blur-[24px] bg-[#0f172a14] dark:bg-white/[0.03] border border-[#0f172a1f] dark:border-white/[0.08] w-[90%] max-w-4xl hover:-translate-y-[2px] transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]"
-      >
-        <div className="flex items-center px-3">
-          <Link href="/">
-            <OutsauceLogo className="h-6 cursor-pointer" />
-          </Link>
-        </div>
-
-        <div className="hidden md:flex items-center gap-6 text-[13px] font-medium text-text-muted">
-          <Link href="/" className="group relative hover:text-text-main transition-colors py-1">
-            Home
-            <span className="absolute bottom-0 left-0 w-full h-[2px] bg-brand-red scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" />
-          </Link>
-          <Link href="/#features" className="group relative hover:text-text-main transition-colors py-1">
-            Features
-          </Link>
-          <Link href="/#use-cases" className="group relative hover:text-text-main transition-colors py-1">
-            Use Cases
-          </Link>
-          <Link href="/#pricing" className="group relative hover:text-text-main transition-colors py-1">
-            Pricing
-          </Link>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {mounted && (
-            <button
-              onClick={() => setTheme(isLightMode ? "dark" : "light")}
-              className="p-1.5 rounded-full text-text-muted hover:text-text-main hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-              aria-label="Toggle theme"
-            >
-              {isLightMode ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-            </button>
-          )}
-          <div className="w-px h-4 bg-black/10 dark:bg-white/10 mx-1 hidden sm:block" />
-          <Link href="/login" className="hidden sm:block text-[13px] font-medium text-text-main hover:text-brand-red transition-colors px-2">
-            Log in
-          </Link>
-          <Link href="/signup">
-            <Button className="h-8 px-4 text-[13px] rounded-full bg-brand-red hover:bg-brand-red/90 text-white font-semibold border-none shadow-[0_0_20px_rgba(196,30,30,0.3)] hover:shadow-[0_0_30px_rgba(196,30,30,0.5)] transition-all duration-300 hover:scale-105">
-              Get Started
-            </Button>
-          </Link>
-        </div>
-      </motion.nav>
-
-      <header className="relative z-10 pt-40 pb-20 px-6 max-w-5xl mx-auto text-center border-b border-black/10 dark:border-white/10">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="mb-8 flex justify-center"
-        >
-          <Link href="/">
-            <Button variant="outline" className="rounded-full gap-2 border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 text-text-main transition-colors h-10 px-5 font-semibold text-sm">
-              <ArrowLeft className="h-4 w-4" /> Back to Home
-            </Button>
-          </Link>
-        </motion.div>
-        <motion.p 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="text-brand-red font-bold tracking-widest uppercase text-sm mb-6"
-        >
-          The Outsauce Manifesto
-        </motion.p>
-        <motion.h1
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="text-4xl md:text-6xl font-extrabold tracking-tight text-text-main mb-8 leading-[1.1]"
-        >
-          Rethinking the way the world <br className="hidden md:block" />
-          sources opportunities.
-        </motion.h1>
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="text-xl md:text-2xl text-text-muted font-medium max-w-3xl mx-auto leading-relaxed"
-        >
-          A deep dive into the engineering, design, and philosophy behind the platform that automates your career growth.
-        </motion.p>
+    <div className="relative flex min-h-screen flex-col overflow-hidden font-sans selection:bg-brand-red/30 selection:text-text-main">
+      {mounted && <EtherealDust isLightMode={theme === "light"} />}
+      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-6 pb-6 pt-8 sm:px-10">
+        <Link href="/" aria-label="Outsauce home"><OutsauceLogo className="h-8" /></Link>
+        <Link href="/"><Button variant="outline" className="gap-2 rounded-full border-black/10 bg-white/50 text-text-main hover:bg-white dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"><ArrowLeft className="h-4 w-4" /> Home</Button></Link>
       </header>
 
-      <main className="relative z-10 max-w-7xl mx-auto px-6 sm:px-12 pt-20 flex flex-col lg:flex-row gap-16 lg:gap-24">
+      <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-6 pb-20 sm:px-10">
+        <section className="mx-auto max-w-4xl py-16 text-center sm:py-24">
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+            <span className="inline-flex items-center gap-2 rounded-full bg-brand-red/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] text-brand-red ring-1 ring-brand-red/20"><Sparkles className="h-4 w-4" />The Outsauce marketplace</span>
+            <h1 className="mt-7 text-4xl font-extrabold leading-tight tracking-tight text-text-main sm:text-6xl">A better way to bring <span className="text-brand-red">people and work together.</span></h1>
+            <p className="mx-auto mt-6 max-w-3xl text-lg leading-relaxed text-text-muted sm:text-xl">Outsauce helps candidates discover relevant roles and helps employers find people with the skills they need—through one focused, two-sided marketplace.</p>
+          </motion.div>
+        </section>
 
-        <aside className="lg:w-1/4 hidden lg:block">
-          <div className="sticky top-32 h-[calc(100vh-10rem)] overflow-y-auto pr-4 pb-10 custom-scrollbar">
-            <h4 className="text-xs font-bold uppercase tracking-widest text-text-muted mb-6">Contents</h4>
-            <nav className="flex flex-col gap-4">
-              {navLinks.map((link) => (
-                <a
-                  key={link.id}
-                  href={`#${link.id}`}
-                  onClick={(e) => scrollToSection(e, link.id)}
-                  className={`text-sm font-medium transition-colors relative pl-4 ${
-                    activeSection === link.id 
-                      ? "text-brand-red" 
-                      : "text-text-muted hover:text-text-main"
-                  }`}
-                >
-                  {activeSection === link.id && (
-                    <motion.span
-                      layoutId="activeIndicator"
-                      className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-1 rounded-full bg-brand-red"
-                    />
-                  )}
-                  {link.label}
-                </a>
-              ))}
-            </nav>
-            
-            <div className="mt-12 p-6 rounded-2xl bg-white/50 dark:bg-white/[0.02] border border-black/5 dark:border-white/5 backdrop-blur-sm">
-              <p className="text-sm text-text-muted mb-4 font-medium">Ready to stop searching manually?</p>
-              <Link href="/signup">
-                <Button className="w-full rounded-full bg-text-main hover:bg-text-main/90 text-background font-semibold transition-transform hover:scale-105">
-                  Try for Free
-                </Button>
-              </Link>
+        <nav aria-label="Page sections" className="sticky top-4 z-20 mx-auto mb-16 flex max-w-4xl flex-wrap justify-center gap-2 rounded-2xl border border-black/[0.08] bg-white/80 p-2 shadow-lg shadow-black/[0.03] backdrop-blur-xl dark:border-white/[0.1] dark:bg-[#020617]/80">
+          {sections.map((section) => <a key={section.id} href={`#${section.id}`} className="rounded-xl px-4 py-2 text-sm font-semibold text-text-muted transition hover:bg-brand-red/10 hover:text-brand-red">{section.label}</a>)}
+        </nav>
+
+        <article className="mx-auto max-w-4xl">
+          <section id="opportunity-gap" className="mb-16 scroll-mt-28 rounded-[2rem] border border-black/[0.08] bg-white/75 p-7 shadow-sm backdrop-blur-xl dark:border-white/[0.1] dark:bg-white/[0.04] sm:p-10">
+            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-red/10 text-brand-red"><UsersRound className="h-6 w-6" /></div>
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-brand-red">01 · The Opportunity Gap</p>
+            <h2 className="text-3xl font-extrabold tracking-tight text-text-main">Finding the right fit is hard on both sides.</h2>
+            <p className="mt-5 text-lg leading-relaxed text-text-muted">Candidates face crowded listings and spend time sorting roles that do not fit their skills. Employers face the opposite problem: it can be difficult to find the right people in a large pool of profiles.</p>
+            <p className="mt-4 text-lg leading-relaxed text-text-muted">Outsauce brings job discovery and candidate search together. Candidates can keep a profile, upload a CV, explore ranked opportunities, and save roles. Employers can publish jobs and search profiles that candidates have made discoverable.</p>
+          </section>
+
+          <section id="ai-advantage" className="mb-16 scroll-mt-28 rounded-[2rem] border border-black/[0.08] bg-white/75 p-7 shadow-sm backdrop-blur-xl dark:border-white/[0.1] dark:bg-white/[0.04] sm:p-10">
+            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-red/10 text-brand-red"><Sparkles className="h-6 w-6" /></div>
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-brand-red">02 · The AI Advantage</p>
+            <h2 className="text-3xl font-extrabold tracking-tight text-text-main">Useful signals, clearer searches.</h2>
+            <p className="mt-5 text-lg leading-relaxed text-text-muted">For candidates, job ranking compares profile skills and experience with job details to help order relevant opportunities. For employers, keyword search narrows discoverable profiles and AI-assisted ranking helps prioritize likely matches. Ranking is a guide, not a hiring decision.</p>
+            <div className="my-8 grid gap-4 sm:grid-cols-2">
+              <div className="rounded-2xl border border-black/[0.06] bg-black/[0.02] p-5 dark:border-white/[0.08] dark:bg-white/[0.03]"><BriefcaseBusiness className="mb-3 h-5 w-5 text-brand-red" /><h3 className="font-bold text-text-main">Job matching</h3><p className="mt-2 text-sm leading-relaxed text-text-muted">Skills and experience are compared with opportunity details to estimate relevance.</p></div>
+              <div className="rounded-2xl border border-black/[0.06] bg-black/[0.02] p-5 dark:border-white/[0.08] dark:bg-white/[0.03]"><FileText className="mb-3 h-5 w-5 text-brand-red" /><h3 className="font-bold text-text-main">CV parsing</h3><p className="mt-2 text-sm leading-relaxed text-text-muted">A CV upload is converted to text and parsed into editable profile fields.</p></div>
             </div>
-          </div>
-        </aside>
+            <p className="text-base leading-relaxed text-text-muted">AI requests may be routed to configured providers such as Groq, Gemini, or OpenRouter. The available model and provider terms depend on the deployment configuration; provider pricing and data practices can vary.</p>
+          </section>
 
-        <div className="lg:w-3/4 max-w-3xl">
-          <article className="prose prose-lg dark:prose-invert prose-headings:font-bold prose-headings:tracking-tight prose-headings:text-text-main prose-p:text-text-muted prose-p:leading-[1.8] prose-a:text-brand-red prose-a:no-underline hover:prose-a:underline">
+          <section id="two-sided-efficiency" className="mb-16 scroll-mt-28 rounded-[2rem] border border-black/[0.08] bg-white/75 p-7 shadow-sm backdrop-blur-xl dark:border-white/[0.1] dark:bg-white/[0.04] sm:p-10">
+            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-red/10 text-brand-red"><Search className="h-6 w-6" /></div>
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-brand-red">03 · Two-Sided Efficiency</p>
+            <h2 className="text-3xl font-extrabold tracking-tight text-text-main">One marketplace. Two clear journeys.</h2>
+            <div className="mt-7 grid gap-6 sm:grid-cols-2">
+              <div><h3 className="text-lg font-bold text-text-main">Candidates</h3><p className="mt-2 leading-relaxed text-text-muted">Build a profile, upload and review a CV, explore AI-ranked jobs, and save roles for later. Profile visibility is under your control.</p></div>
+              <div><h3 className="text-lg font-bold text-text-main">Employers</h3><p className="mt-2 leading-relaxed text-text-muted">Post a job, search candidate profiles by keywords, and review AI-assisted match rankings before making your own decisions.</p></div>
+            </div>
+          </section>
+        </article>
 
-            <section id="the-broken-market" className="mb-24 scroll-mt-32">
-              <h2 className="text-3xl font-extrabold mb-6 text-text-main">01. The Broken Market</h2>
-              <p className="text-lg text-text-muted leading-relaxed mb-6 font-medium">
-                The modern job market and freelance economy are fundamentally fractured. If you are a professional looking for your next big opportunity—whether it is a full-time role or a contract gig—you are likely forced to juggle multiple identities across LinkedIn, Upwork, Fiverr, and Reddit.
-              </p>
-              <p className="text-lg text-text-muted leading-relaxed mb-8 font-medium">
-                You spend hours manually executing the same searches, filtering through irrelevant noise, and keeping 15 browser tabs open just to ensure you do not miss a lead. 
-              </p>
-
-              <div className="my-10 p-8 rounded-3xl bg-white/80 dark:bg-white/[0.03] border border-black/10 dark:border-white/10 shadow-lg relative overflow-hidden backdrop-blur-md">
-                <Quote className="absolute top-4 left-4 h-24 w-24 text-black/5 dark:text-white/5 -z-10 transform -rotate-12" />
-                <p className="text-xl md:text-2xl font-bold text-text-main leading-snug italic relative z-10">
-                  &quot;Professionals are spending 60% of their time searching for work, and only 40% actually doing it. The system isn&apos;t designed for efficiency; it&apos;s designed to keep you on their platforms.&quot;
-                </p>
-              </div>
-
-              <p className="text-lg text-text-muted leading-relaxed mb-6 font-medium">
-                We realized that the solution wasn&apos;t to build another job board. The solution was to build an aggregation engine that brings the entire internet to your dashboard. Outsauce was created to automate the painful, repetitive task of opportunity discovery.
-              </p>
-            </section>
-
-            <section id="the-architecture" className="mb-24 scroll-mt-32">
-              <h2 className="text-3xl font-extrabold mb-6 text-text-main">02. The Architecture of Outsauce</h2>
-              <p className="text-lg text-text-muted leading-relaxed mb-6 font-medium">
-                Outsauce is a Next.js and NestJS application backed by Supabase. The current hunt flow is a bounded demo path; it is not a production multi-platform scraping engine.
-              </p>
-              <p className="text-lg text-text-muted leading-relaxed mb-8 font-medium">
-                When you create a demo hunt, the NestJS API filters a small, deterministic set of illustrative Pakistan-focused records using your criteria and stores the matches. No job site, Apify Actor, n8n workflow, or AI provider is called. Live sources will remain unavailable until a zero-cost access path and an authenticated workflow are reviewed.
-              </p>
-
-              <div className="my-12 p-8 rounded-3xl bg-brand-navy dark:bg-black/80 border border-brand-red/20 shadow-2xl overflow-hidden relative">
-                <div className="absolute top-0 right-0 w-64 h-64 bg-brand-red/10 blur-[80px] rounded-full pointer-events-none" />
-                <div className="flex flex-col gap-4 text-sm font-mono relative z-10">
-                  <div className="flex justify-between items-center bg-white/5 p-4 rounded-xl border border-white/10">
-                    <span className="text-emerald-400">POST /api/scrapes</span>
-                    <span className="text-slate-400">Next.js Frontend</span>
-                  </div>
-                  <div className="flex justify-center">
-                    <div className="w-px h-6 bg-white/20"></div>
-                  </div>
-                  <div className="flex justify-between items-center bg-white/5 p-4 rounded-xl border border-white/10">
-                    <span className="text-blue-400">Filter fixed fixtures</span>
-                    <span className="text-slate-400">NestJS API</span>
-                  </div>
-                  <div className="flex justify-center">
-                    <div className="w-px h-6 bg-white/20"></div>
-                  </div>
-                  <div className="grid grid-cols-3 gap-4">
-                    <div className="bg-white/5 p-4 rounded-xl border border-brand-red/30 text-center text-white">Sample records</div>
-                    <div className="bg-white/5 p-4 rounded-xl border border-brand-red/30 text-center text-white">No source request</div>
-                    <div className="bg-white/5 p-4 rounded-xl border border-brand-red/30 text-center text-white">Demo label</div>
-                  </div>
-                </div>
-              </div>
-
-              <p className="text-lg text-text-muted leading-relaxed mb-6 font-medium">
-                The API stores each sample as a result with a distinct demo source, no application URL, and explicit fixture provenance. The hunt page displays the result and its sample-data notice; it does not present these rows as open vacancies.
-              </p>
-            </section>
-
-            <section id="the-visual-crm" className="mb-24 scroll-mt-32">
-              <h2 className="text-3xl font-extrabold mb-6 text-text-main">03. Beyond the Spreadsheet (The CRM)</h2>
-              <p className="text-lg text-text-muted leading-relaxed mb-6 font-medium">
-                Finding the lead is only 10% of the battle. Organizing, tracking, and following up dictates your actual conversion rate. Historically, freelancers and recruiters default to Excel or Notion—static grids that require manual maintenance.
-              </p>
-              <p className="text-lg text-text-muted leading-relaxed mb-6 font-medium">
-                Outsauce introduces a deeply integrated <strong>Visual CRM</strong>. When an interesting gig flows in from the hunter, one click saves it to your database as a &quot;Lead.&quot;
-              </p>
-
-              <ul className="space-y-4 mb-8 text-lg text-text-muted font-medium list-none p-0">
-                <li className="flex items-start gap-4">
-                  <div className="h-6 w-6 mt-1 rounded-full bg-brand-red/20 flex items-center justify-center flex-shrink-0">
-                    <div className="h-2 w-2 rounded-full bg-brand-red"></div>
-                  </div>
-                  <span><strong>Pipelines:</strong> Move leads seamlessly from <em>New</em> → <em>Contacted</em> → <em>In Progress</em> → <em>Closed</em>.</span>
-                </li>
-                <li className="flex items-start gap-4">
-                  <div className="h-6 w-6 mt-1 rounded-full bg-brand-red/20 flex items-center justify-center flex-shrink-0">
-                    <div className="h-2 w-2 rounded-full bg-brand-red"></div>
-                  </div>
-                  <span><strong>Tags:</strong> Color-code your opportunities. Keep your React contracts separate from your UI/UX consulting gigs.</span>
-                </li>
-                <li className="flex items-start gap-4">
-                  <div className="h-6 w-6 mt-1 rounded-full bg-brand-red/20 flex items-center justify-center flex-shrink-0">
-                    <div className="h-2 w-2 rounded-full bg-brand-red"></div>
-                  </div>
-                  <span><strong>Analytics:</strong> Because it&apos;s stored in a structured PostgreSQL database, we can provide actual insights into your application-to-hire ratio.</span>
-                </li>
-              </ul>
-            </section>
-
-            <section id="the-ai-edge" className="mb-24 scroll-mt-32">
-              <h2 className="text-3xl font-extrabold mb-6 text-text-main">04. The AI Edge</h2>
-              <p className="text-lg text-text-muted leading-relaxed mb-6 font-medium">
-                The biggest bottleneck in securing high-quality work is the application process itself. Generic cover letters are instantly rejected by clients and ATS systems alike. Crafting a hyper-personalized response for every gig is mentally exhausting.
-              </p>
-              <p className="text-lg text-text-muted leading-relaxed mb-8 font-medium">
-                The repository contains optional AI-writing endpoints that use a configured third-party model provider. The demo hunt and its sample records do not call those endpoints, and AI ranking is not enabled. Provider usage may incur charges, so it must remain disabled under the project&apos;s $0 budget unless a verified no-cost path is implemented.
-              </p>
-
-              <div className="bg-white/80 dark:bg-black/50 border border-black/10 dark:border-white/10 rounded-2xl p-6 mb-8 font-mono text-sm text-text-main backdrop-blur-md">
-                <span className="text-text-muted block mb-2">{"//"} The payload sent to the LLM</span>
-                {`{`} <br/>
-                &nbsp;&nbsp;<span className="text-blue-500">&quot;target_role&quot;</span>: <span className="text-emerald-500">&quot;Senior Next.js Developer&quot;</span>, <br/>
-                &nbsp;&nbsp;<span className="text-blue-500">&quot;platform_tone&quot;</span>: <span className="text-emerald-500">&quot;Upwork (Direct, Results-Oriented)&quot;</span>, <br/>
-                &nbsp;&nbsp;<span className="text-blue-500">&quot;user_profile&quot;</span>: <span className="text-purple-500">UserSkillsArray</span>, <br/>
-                &nbsp;&nbsp;<span className="text-blue-500">&quot;job_description&quot;</span>: <span className="text-purple-500">HuntedGigText</span> <br/>
-                {`}`}
-              </div>
-
-              <p className="text-lg text-text-muted leading-relaxed mb-6 font-medium">
-                The result is a cover letter, bio, or proposal that perfectly highlights your specific skills relevant *only* to that specific job post. You review it, tweak it, and send it out in seconds.
-              </p>
-            </section>
-
-            <section id="the-network-effect" className="mb-24 scroll-mt-32">
-              <h2 className="text-3xl font-extrabold mb-6 text-text-main">05. The Network Effect</h2>
-              <p className="text-lg text-text-muted leading-relaxed mb-6 font-medium">
-                Cold outreach is dying. Random connection requests on legacy platforms yield incredibly low response rates because they lack context and mutual alignment.
-              </p>
-              <p className="text-lg text-text-muted leading-relaxed mb-6 font-medium">
-                Outsauce is building the future of professional matching. By leveraging PostgreSQL GIN indexes on user skill and interest arrays, our backend constantly calculates a **Match Score** between you and other users on the platform. 
-              </p>
-              <p className="text-lg text-text-muted leading-relaxed mb-12 font-medium">
-                When you connect with someone on Outsauce, it is because the algorithm has mathematically determined you have overlapping goals, complementary skills, or mutual industry interests. This enables highly relevant, frictionless professional networking with integrated real-time chat.
-              </p>
-            </section>
-
-          </article>
-
-          <div className="my-20 p-12 rounded-[3rem] bg-gradient-to-br from-brand-navy to-black dark:from-white/5 dark:to-transparent border border-white/10 text-center relative overflow-hidden shadow-2xl">
-            <div className="absolute inset-0 bg-brand-red/5" />
-            <h3 className="text-3xl font-bold text-white mb-4 relative z-10">Stop searching. Start closing.</h3>
-            <p className="text-slate-300 text-lg mb-8 max-w-lg mx-auto relative z-10">Join professionals who have completely automated their lead generation and career growth.</p>
-            <Link href="/signup" className="relative z-10">
-              <Button size="lg" className="rounded-full bg-brand-red hover:bg-brand-red/90 text-white h-14 px-10 text-lg font-bold shadow-[0_0_30px_rgba(196,30,30,0.4)] hover:shadow-[0_0_50px_rgba(196,30,30,0.6)] hover:scale-105 transition-all duration-300">
-                Create Your Account
-              </Button>
-            </Link>
-          </div>
-
-        </div>
+        <section className="mx-auto max-w-4xl rounded-[2rem] bg-gradient-to-br from-brand-navy to-black px-7 py-12 text-center shadow-2xl sm:px-12">
+          <h2 className="text-3xl font-extrabold text-white sm:text-4xl">Make your next match count.</h2>
+          <p className="mx-auto mt-4 max-w-xl text-slate-300">Join as a candidate or employer and explore a more focused hiring marketplace.</p>
+          <Link href="/signup" className="mt-7 inline-block"><Button size="lg" className="rounded-full bg-brand-red px-8 text-white hover:bg-brand-red/90">Create your account <ArrowRight className="ml-2 h-4 w-4" /></Button></Link>
+        </section>
       </main>
 
-      <footer className="mt-auto border-t border-black/[0.08] dark:border-white/[0.08] relative z-10 bg-bg-main-light/80 dark:bg-brand-navy/80 backdrop-blur-lg">
-        <div className="max-w-7xl mx-auto px-6 sm:px-12 py-10 flex flex-col md:flex-row justify-between items-center gap-6">
-          <div className="flex items-center text-text-main">
-            <OutsauceLogo className="h-7" />
-          </div>
-
-          <div className="flex gap-8 text-sm font-medium text-text-muted">
-            <Link href="/privacy" className="hover:text-text-main transition-colors">Privacy</Link>
-            <Link href="/terms" className="hover:text-text-main transition-colors">Terms</Link>
-          </div>
-
-          <p className="text-sm text-text-muted">
-            © {new Date().getFullYear()} Outsauce. All rights reserved.
-          </p>
-        </div>
+      <footer className="relative z-10 mt-auto border-t border-black/[0.08] bg-white/50 backdrop-blur-xl dark:border-white/[0.08] dark:bg-brand-navy/50">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-5 px-6 py-8 sm:flex-row sm:px-10"><OutsauceLogo className="h-7" /><nav className="flex gap-6 text-sm font-medium text-text-muted"><Link href="/privacy" className="hover:text-text-main">Privacy</Link><Link href="/terms" className="hover:text-text-main">Terms</Link></nav><p className="text-sm text-text-muted">© {new Date().getFullYear()} Outsauce. All rights reserved.</p></div>
       </footer>
     </div>
   );
