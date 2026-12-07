@@ -2,10 +2,12 @@ import {
   Body,
   Controller,
   Get,
+  UnauthorizedException,
   Param,
   ParseUUIDPipe,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import { SupabaseAuthGuard } from '../../common/guards/supabase-auth.guard';
@@ -18,7 +20,6 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { SavedOpportunitiesService } from '../saved-opportunities/saved-opportunities.service';
 
 @Controller('opportunities')
-@UseGuards(SupabaseAuthGuard)
 export class OpportunitiesController {
   constructor(
     private readonly service: OpportunitiesService,
@@ -26,6 +27,7 @@ export class OpportunitiesController {
   ) {}
 
   @Post('sync')
+  @UseGuards(SupabaseAuthGuard)
   sync(
     @Body(new ZodValidationPipe(syncOpportunitiesSchema))
     input: SyncOpportunitiesInput,
@@ -33,7 +35,16 @@ export class OpportunitiesController {
     return this.service.sync(input.sourceKey, input.criteria);
   }
 
+  @Post('sync-all')
+  syncAll(@Req() req: { headers: Record<string, string | string[] | undefined> }) {
+    if (req.headers['x-api-key'] !== process.env.N8N_SYNC_SECRET) {
+      throw new UnauthorizedException();
+    }
+    return this.service.syncAllSources();
+  }
+
   @Get('ranked')
+  @UseGuards(SupabaseAuthGuard)
   getRanked(
     @CurrentUser() user: { id: string },
     @Query('useAi') useAi?: string,
@@ -56,6 +67,7 @@ export class OpportunitiesController {
   }
 
   @Get()
+  @UseGuards(SupabaseAuthGuard)
   list(
     @Query('source_key') sourceKey?: string,
     @Query('status') status?: string,
@@ -75,6 +87,7 @@ export class OpportunitiesController {
   }
 
   @Get('saved')
+  @UseGuards(SupabaseAuthGuard)
   getSaved(
     @CurrentUser() user: { id: string },
     @Query('page') page?: string,
@@ -88,6 +101,7 @@ export class OpportunitiesController {
   }
 
   @Get(':id')
+  @UseGuards(SupabaseAuthGuard)
   getById(@Param('id', new ParseUUIDPipe()) id: string) {
     return this.service.getById(id);
   }

@@ -165,6 +165,37 @@ export class OpportunitiesService {
     return Array.from(this.adapters.keys());
   }
 
+  async syncAllSources(): Promise<{
+    message: string;
+    results: Record<string, 'success' | 'failed'>;
+  }> {
+    const sources = [
+      'himalayas',
+      'skillzdunya',
+      'remotive',
+      'jobicy',
+      'remoteok',
+      'arbeitnow',
+    ];
+    const results: Record<string, 'success' | 'failed'> = {};
+
+    console.log('[n8n Sync] Starting sync for all sources...');
+    for (const sourceKey of sources) {
+      try {
+        const result = await this.sync(sourceKey, { keywords: 'software' });
+        results[sourceKey] = result.sourceError ? 'failed' : 'success';
+      } catch (error) {
+        results[sourceKey] = 'failed';
+        this.logger.warn(
+          `[n8n Sync] ${sourceKey} failed: ${(error as Error).message}`,
+        );
+      }
+    }
+    console.log('[n8n Sync] Finished');
+
+    return { message: 'Sync complete', results };
+  }
+
   async sync(
     sourceKey: string,
     criteria: SearchCriteria,

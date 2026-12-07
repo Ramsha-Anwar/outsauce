@@ -288,14 +288,10 @@ export class CvService {
       }
       parsedData = parsedCvSchema.parse(jsonValue);
     } catch (error) {
-      this.logger.warn(`CV AI extraction failed: ${this.errorMessage(error)}`);
-      parsedData = parsedCvSchema.parse({
-        skills: [],
-        experience: [],
-        education: [],
-        contact: {},
-        summary: null,
-      });
+      const parsingError = this.errorMessage(error);
+      await this.setParsingStatus(uploadId, userId, 'failed', parsingError);
+      this.logger.warn(`CV AI extraction failed: ${parsingError}`);
+      throw new BadRequestException('AI returned malformed CV data.');
     }
 
     const { error: updateError } = await this.supabase
