@@ -9,6 +9,7 @@ import {
   CreditCard,
   Activity,
   Cpu,
+  BarChart3,
   LogOut,
   ArrowLeft,
 } from 'lucide-react';
@@ -33,6 +34,7 @@ const navItems = [
   { href: '/admin/billing', label: 'Billing Overview', icon: CreditCard },
   { href: '/admin/hunts', label: 'Hunting Health', icon: Activity },
   { href: '/admin/ai', label: 'AI Usage & Costs', icon: Cpu },
+  { href: '/admin/quality', label: 'Data Quality', icon: BarChart3 },
 ];
 
 export function AdminSidebar() {

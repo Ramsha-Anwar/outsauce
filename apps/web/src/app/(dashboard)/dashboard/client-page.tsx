@@ -111,11 +111,11 @@ type StepProps = {
   number: number;
   title: string;
   description: string;
-  isCompleted: boolean;
+  isCompleted?: boolean;
   href?: string;
 };
 
-function Step({ number, title, description, isCompleted, href }: StepProps) {
+function Step({ number, title, description, isCompleted = false, href }: StepProps) {
   const content = (
     <div className={`group flex items-start gap-4 ${href ? 'cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 p-3 -m-3 rounded-xl transition-colors' : ''}`}>
       <div className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border transition-all duration-300 shadow-sm ${

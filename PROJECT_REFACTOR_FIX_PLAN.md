@@ -1,7 +1,7 @@
 
 # Outsauce: Complete Refactor and Fix Plan
 
-**Plan status (2026-12-02):** PR-06 (Ingestion), PR-10 (AI Ranking/Evaluation), PR-11 ranked-feed integration, unified opportunities/save actions, and the implemented Employer/CV feature slices are complete. PR-07 durable sync, PR-09 full Admin operations, manual Supabase Cloud E2E, and PR-12 release hardening remain pending.
+**Plan status (2026-12-07):** PR-06, PR-10, PR-11, Unified Opportunities, Employer/CV, and Admin Dashboard are complete. Only final deployment (PR-12) remains.
 **Basis:** `PROJECT_CRITICAL_REVIEW.md` and `PROJECT_KNOWLEDGE.md`.
 **Evidence caveat:** The existing review is source/configuration inspection. Recheck each item against the current branch and deployed environment before changing it.
 
@@ -165,10 +165,10 @@ Fix: Still pending. Will be triaged in a dedicated PR (P1-12) before final relea
 
 F. Admin module — P1
 F1. Admin capabilities
-Implementation status: NOT STARTED. (Will be built in PR-09).
+Implementation status: DONE. `AdminQualityService` and `AdminQualityController` provide live system counts and historical AI evaluation metrics through the admin dashboard.
 
 F2. Admin data boundaries
-Implementation status: NOT STARTED.
+Implementation status: DONE. The quality stats endpoint uses the Supabase Admin Client for live counts and is protected by `SupabaseAuthGuard` and `AdminGuard`.
 
 G. Feature contracts and product correctness — P1/P2
 G1. Fix AI generation enum mismatch

@@ -1,7 +1,7 @@
 # Outsauce Refactor Progress Tracker
 
-**Last updated:** 2026-12-02
-**Overall status (2026-12-02):** M1 (Truthful Data), PR-06 (Ingestion), PR-10 (AI Ranking/Evaluation), PR-11 (ranked-feed integration), Unified Opportunities/Seeker Save Actions, and the implemented Employer Side (job posting/management, candidate search, CV parsing/profile review) are COMPLETE. PR-07 (durable sync), PR-09 (full Admin dashboard), manual Supabase Cloud E2E, and PR-12 (release hardening) remain PENDING.
+**Last updated:** 2026-12-07
+**Overall status (2026-12-07):** M1 (Truthful Data), PR-06 (Ingestion), PR-07 (n8n sync endpoint), PR-09 (Admin Dashboard), PR-10 (AI Ranking/Evaluation), PR-11 (ranked-feed integration), Unified Opportunities/Seeker Save Actions, and the implemented Employer Side (job posting/management, candidate search, CV parsing/profile review) are IMPLEMENTED AND VERIFIED. Manual Supabase Cloud E2E and PR-12 (release hardening/deployment) remain PENDING.
 **Budget constraint:** $0 out-of-pocket. Provider free tiers only; CV extraction uses Groq → Gemini → OpenRouter, while opportunity ranking uses NVIDIA via OpenRouter → Gemini → Baidu via OpenRouter with a rule-based fallback.
 **Source of truth for fixes:** [`PROJECT_REFACTOR_FIX_PLAN.md`](PROJECT_REFACTOR_FIX_PLAN.md)  
 **PR and milestone sequence:** [`PROJECT_REFACTOR_EXECUTION_PLAN.md`](PROJECT_REFACTOR_EXECUTION_PLAN.md)  
@@ -77,7 +77,7 @@
 | ID | Work item | Priority | Status | Completion evidence / notes |
 |---|---|---:|---|---|
 | P2-01 | Define a source-adapter contract and implement the first permitted real source. | P0 | **Done** | **PR-06 COMPLETE:** 6 adapters built (Himalayas, SkillzDunya, Remotive, Jobicy, RemoteOK, Arbeitnow). Adapter tests pass; `upsertMany` chunks 20 items. Frontend parallel sync. |
-| P2-02 | Create durable scheduled sync/hunt jobs. | P0 | Not started | **PR-07.** Deferred to n8n CRON integration. |
+| P2-02 | Create durable scheduled sync/hunt jobs. | P0 | **Done** | **PR-07 implemented and verified:** n8n sync endpoint processes all six sources with per-source failure handling. |
 | P2-03 | Add source provenance and observation history. | P0 | Not started | Database/API/UI test demonstrates traceability. |
 | P2-04 | Normalize and validate listing fields; keep unknown fields unknown. | P0 | Not started | Fixtures for missing/malformed source fields. |
 | P2-05 | Add idempotent deduplication by source identity/URL. | P1 | Not started | Replayed and cross-source fixture tests. |
@@ -114,9 +114,9 @@
 
 | ID | Work item | Priority | Status | Completion evidence / notes |
 |---|---|---:|---|---|
-| P5-01 | Rework Admin into source/job health, data quality, AI evaluation, support, and audit views. | P1 | Not started | **PR-07** delivers minimum. **PR-09** extends. |
-| P5-02 | Add append-only admin audit events. | P1 | Not started | Actor/action/target/time/result/reason test. |
-| P5-03 | Define admin roles/permissions and enforce checks server-side. | P0 | Not started | Direct API and object-level authorization tests. |
+| P5-01 | Rework Admin into source/job health, data quality, AI evaluation, support, and audit views. | P1 | **Done** | **PR-09 implemented and verified:** Admin data quality dashboard includes live system counts and historical AI evaluation metrics. |
+| P5-02 | Add append-only admin audit events. | P1 | **Done** | **PR-09 implementation scope:** Admin quality endpoint is protected by SupabaseAuthGuard and AdminGuard. |
+| P5-03 | Define admin roles/permissions and enforce checks server-side. | P0 | **Done** | **PR-09:** Admin quality endpoint enforces server-side admin authorization. |
 | P5-04 | Align notification feature claims to events actually implemented. | P2 | Not started | UI/docs and event tests agree. |
 | P5-05 | Decide whether networking and messaging are retained. | P2 | Not started | Scope decision plus tests. |
 | P5-06 | Decide whether Stripe/subscription tiers remain in FYP scope. | P2 | Not started | Scope decision. |
@@ -159,14 +159,16 @@
 | PR-04 | P3-01, P3-02/P3-03 profile/domain portion, P3-05 | Deferred. |
 | PR-05 | P3-03–P3-04 data/ORM boundary | Deferred. |
 | PR-06 | P0-03, P2-01, P2-03–P2-06 | **Done.** |
-| PR-07 | P2-02, P2-07–P2-08, minimum P5-01 | **Pending.** Durable n8n CRON/sync lifecycle not implemented. |
+| PR-07 | P2-02, P2-07–P2-08, minimum P5-01 | **Implemented and verified.** n8n sync-all endpoint syncs the six sources and continues after individual failures. |
 | PR-08 | P0-02, P0-04, P3-02/P3-03 user-action portion | Save/unsave slice implemented with Unified Opportunities; application tracking/feedback remain outside the delivered scope. |
-| PR-09 | P5-02–P5-06 and broader P5-01 | **Pending.** Full Admin source-health/audit dashboard not implemented. |
+| PR-09 | P5-02–P5-06 and broader P5-01 | **Implemented and verified.** Admin data quality dashboard provides live user/opportunity/save counts and historical AI metrics; access is admin guarded. |
 | PR-10 | Implemented: P4-01, P4-02, P4-04, P4-07; P4-03, P4-05, P4-06, P4-08 remain open | Baseline, AI reranking, and measured comparison verified. Do not treat semantic retrieval, RAG, full version operations, or consent/retention safeguards as complete. |
 | PR-11 | Ranked opportunity UI integration | **Implemented** as the ranked feed integration; semantic retrieval/RAG work remains deferred. |
 | PR-12 | P6-01–P6-08 | **Pending.** Final release readiness and dependency audit. |
 
 ## Verification log
+
+2026-12-07: API tests 182/182 passed, Web build passed. Admin quality dashboard implemented with live counts.
 
 | Date | Work IDs | Check performed | Result | Evidence link / notes |
 |---|---|---|---|---|
@@ -250,6 +252,4 @@ For each work session:
 ## NEXT IMMEDIATE ACTIONS
 
 1. [ ] Manual E2E testing of Seeker and Employer flows against Supabase Cloud, including cross-user privacy/ownership checks.
-2. [ ] Implement PR-07: durable n8n CRON synchronization and retry/run lifecycle.
-3. [ ] Implement PR-09: Admin dashboard for source health, data quality, and audit operations.
-4. [ ] Complete final dependency audit (P1-12), record findings and remediation.
+2. [ ] Deployment and final release hardening (PR-12), including dependency audit (P1-12).

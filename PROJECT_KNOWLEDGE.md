@@ -17,7 +17,7 @@
 
 **Product direction:** Outsauce is a Two-Sided AI Marketplace. Job seekers discover and save opportunities, including direct employer posts; employers post and manage jobs and search discoverable candidate profiles. The product also supports CV upload, parsing, and profile review. Scheduled durable source synchronization, the full Admin operations dashboard, and release hardening remain pending.
 
-**Current implementation snapshot (2026-12-02):** Six live API adapters (Himalayas, SkillzDunya, Remotive, Jobicy, RemoteOK, Arbeitnow) feed a unified opportunities model. `/opportunities` displays ranked external and employer-posted jobs with match scores/reasons and save state. Employers can post/manage jobs and search discoverable candidate profiles. Seekers can upload and parse a PDF CV, review extracted profile details, and save opportunities. PR-06 (Ingestion), PR-10 (AI Ranking/Evaluation), PR-11 (ranked feed integration), unified opportunities/save actions, and the implemented Employer/CV feature slices are complete. PR-07 durable sync, PR-09 full Admin operations, manual Supabase Cloud E2E, and PR-12 release hardening remain pending. Legacy networking, messaging, AI-writing, and Stripe modules remain deferred from the core FYP scope.
+**Current implementation snapshot (2026-12-07):** Six live API adapters (Himalayas, SkillzDunya, Remotive, Jobicy, RemoteOK, Arbeitnow) feed a unified opportunities model. `/opportunities` displays ranked external and employer-posted jobs with match scores/reasons and save state. Employers can post/manage jobs and search discoverable candidate profiles. Seekers can upload and parse a PDF CV, review extracted profile details, and save opportunities. The Admin Dashboard is complete with live system health counts and historical AI evaluation metrics. PR-06 (Ingestion), PR-07 (n8n sync endpoint), PR-09 (Admin Dashboard), PR-10 (AI Ranking/Evaluation), PR-11 (ranked feed integration), unified opportunities/save actions, and the implemented Employer/CV feature slices are complete. Manual Supabase Cloud E2E and PR-12 release hardening remain pending. Legacy networking, messaging, AI-writing, and Stripe modules remain deferred from the core FYP scope.
 
 The repository is a pnpm/Turborepo monorepo with three packages:
 
@@ -181,6 +181,7 @@ API routes include global /api prefix. Unless noted, feature APIs require Supaba
 | GET /api/opportunities | NEW: Paginated list with filters (source, status, remote_region, q). |
 | GET /api/opportunities/ranked | Returns paginated and filtered ranked opportunities, including `matchScore` and its `reasons`, using the hybrid ranking pipeline and provider fallback. |
 | GET /api/opportunities/:id | NEW: Detail view of a single opportunity. |
+| GET /api/admin/quality-stats | Fetches live user/job counts and historical evaluation metrics. |
 | POST /api/opportunities/:id/save, DELETE /api/opportunities/:id/save, GET /api/opportunities/saved | Save/unsave and list the authenticated seeker's saved opportunities. |
 | POST/GET /api/employers/jobs, PATCH/DELETE /api/employers/jobs/:id | Employer-role guarded create, list, update, and soft-close of the employer's own jobs. |
 | GET /api/employers/search-candidates, GET /api/employers/candidates/:id | Authenticated candidate search and privacy-checked candidate detail. |
@@ -200,6 +201,7 @@ API routes include global /api prefix. Unless noted, feature APIs require Supaba
 | /dashboard/saved | Paginated seeker saved-opportunity list. |
 | /employer/dashboard | Employer dashboard and candidate search. |
 | /employer/post-job, /employer/my-jobs | Employer job creation and own-post management. |
+| /admin/quality | Admin dashboard for data quality and AI metrics. |
 | /admin/* | Admin dashboard sections. |
 | /settings/*, /onboarding | Account, scoring profile, password. |
 
