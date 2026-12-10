@@ -15,9 +15,9 @@
 
 ## Project purpose and shape
 
-**Product direction:** Outsauce is a Two-Sided AI Marketplace. Job seekers discover and save opportunities, including direct employer posts; employers post and manage jobs and search discoverable candidate profiles. The product also supports CV upload, parsing, and profile review. Scheduled durable source synchronization, the full Admin operations dashboard, and release hardening remain pending.
+**Product direction:** Outsauce is a Two-Sided AI Marketplace. Job seekers discover and save opportunities, including direct employer posts; employers post and manage jobs and search discoverable candidate profiles. The product also supports CV upload, parsing, and profile review. Scheduled n8n sync on AWS and the Admin Quality Dashboard are complete; the project is in its final testing phase, with Manual Cloud E2E, PR-12 release hardening, and deployment remaining.
 
-**Current implementation snapshot (2026-12-07):** Six live API adapters (Himalayas, SkillzDunya, Remotive, Jobicy, RemoteOK, Arbeitnow) feed a unified opportunities model. `/opportunities` displays ranked external and employer-posted jobs with match scores/reasons and save state. Employers can post/manage jobs and search discoverable candidate profiles. Seekers can upload and parse a PDF CV, review extracted profile details, and save opportunities. The Admin Dashboard is complete with live system health counts and historical AI evaluation metrics. PR-06 (Ingestion), PR-07 (n8n sync endpoint), PR-09 (Admin Dashboard), PR-10 (AI Ranking/Evaluation), PR-11 (ranked feed integration), unified opportunities/save actions, and the implemented Employer/CV feature slices are complete. Manual Supabase Cloud E2E and PR-12 release hardening remain pending. Legacy networking, messaging, AI-writing, and Stripe modules remain deferred from the core FYP scope.
+**Current implementation snapshot (2026-12-10):** Six live API adapters (Himalayas, SkillzDunya, Remotive, Jobicy, RemoteOK, Arbeitnow) feed a unified opportunities model. `/opportunities` displays ranked external and employer-posted jobs with match scores/reasons and save state. Employers can post/manage jobs and search discoverable candidate profiles. Seekers can upload and parse a PDF CV, review extracted profile details, and save opportunities. n8n is deployed on AWS to handle background scheduling, with a Schedule Trigger running every 6 hours and an HTTP Request to the backend `/api/opportunities/sync-all` endpoint. The Admin Quality Dashboard is complete with live system counts and historical AI evaluation metrics. PR-06, PR-07 (n8n AWS Sync), PR-09 (Admin Quality Dashboard), PR-10, PR-11, unified opportunities/save actions, and the implemented Employer/CV feature slices are complete. The project is in its final testing phase: Manual Cloud E2E, PR-12 (Release Hardening), and Deployment remain. Legacy networking, messaging, AI-writing, and Stripe modules remain deferred from the core FYP scope.
 
 The repository is a pnpm/Turborepo monorepo with three packages:
 
@@ -56,7 +56,7 @@ NestJS API
   ├─ CV parsing: authenticated PDF upload → text extraction → inference-only AI provider fallback → schema validation
   ├─ employer jobs and candidate search; seeker saves use service-role mutations plus explicit ownership checks
   ├─ legacy scrapes: disabled/deprecated
-  └─ n8n callback: disabled with HTTP 503 until a source/workflow is reviewed
+  └─ legacy n8n callback: disabled with HTTP 503; scheduled sync is handled by AWS-hosted n8n calling `/api/opportunities/sync-all` every 6 hours
 
 Supabase
   ├─ auth.users → trigger → profiles → trigger → subscriptions + usage

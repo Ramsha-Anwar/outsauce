@@ -1,7 +1,7 @@
 
 # Outsauce: Complete Refactor and Fix Plan
 
-**Plan status (2026-12-07):** PR-06, PR-10, PR-11, Unified Opportunities, Employer/CV, and Admin Dashboard are complete. Only final deployment (PR-12) remains.
+**Plan status (2026-12-10):** PR-07 (n8n AWS Sync) and PR-09 (Admin Quality Dashboard) are complete. The project is in its final testing phase; only PR-12 (Release Hardening) remains in the implementation plan, with Manual Cloud E2E and Deployment outstanding.
 **Basis:** `PROJECT_CRITICAL_REVIEW.md` and `PROJECT_KNOWLEDGE.md`.
 **Evidence caveat:** The existing review is source/configuration inspection. Recheck each item against the current branch and deployed environment before changing it.
 
@@ -102,10 +102,10 @@ B3. Normalize, validate, and deduplicate
 Implementation status (2026-11-30): DONE. Unique constraint on (source_key, external_id) prevents duplicates. Fields are normalized with nulls for missing data.
 
 B4. Make scheduled work durable, cancellable, and idempotent
-Implementation status (2026-11-30): PARTIAL. Core ingestion is handled synchronously in NestJS via /api/opportunities/sync. Scheduled CRON execution and webhook orchestration are deferred to PR-07 (n8n integration).
+Implementation status (2026-12-10): DONE for the n8n orchestration part (PR-07). n8n is deployed on AWS EC2 and schedules the backend `/api/opportunities/sync-all` endpoint every 6 hours; NestJS handles the core data processing and API logic.
 
 B5. Schedule syncs without pretending to cover the whole web
-Implementation status (2026-12-02): PARTIAL. External-source freshness uses `last_seen_at`; employer posts can be soft-closed and marked stale after 30 days by the database function. Durable scheduled synchronization remains deferred to PR-07. No 14-day auto-delete is part of the unified opportunity lifecycle.
+Implementation status (2026-12-10): DONE for PR-07 scheduled synchronization. External-source freshness uses `last_seen_at`; employer posts can be soft-closed and marked stale after 30 days by the database function. No 14-day auto-delete is part of the unified opportunity lifecycle.
 
 C. Canonical data model and ORM — P1
 C1. Establish one canonical user professional profile
@@ -148,7 +148,7 @@ E3. Protect private conversations and messages
 Implementation status: NOT STARTED.
 
 E4. Require webhook authentication and safe replay handling
-Implementation status: PARTIAL. n8n callback is disabled (503). Will be secured in PR-02/PR-07.
+Implementation status: PARTIAL. The legacy n8n callback is disabled (503) and its authentication work remains tracked in PR-02; PR-07's scheduled AWS sync uses the `/api/opportunities/sync-all` endpoint.
 
 E5. Escape user-controlled email content
 Implementation status: NOT STARTED.
@@ -165,10 +165,10 @@ Fix: Still pending. Will be triaged in a dedicated PR (P1-12) before final relea
 
 F. Admin module — P1
 F1. Admin capabilities
-Implementation status: DONE. `AdminQualityService` and `AdminQualityController` provide live system counts and historical AI evaluation metrics through the admin dashboard.
+Implementation status: DONE (PR-09). `AdminQualityService` and `AdminQualityController` provide live system counts and historical AI evaluation metrics through the admin dashboard.
 
 F2. Admin data boundaries
-Implementation status: DONE. The quality stats endpoint uses the Supabase Admin Client for live counts and is protected by `SupabaseAuthGuard` and `AdminGuard`.
+Implementation status: DONE (PR-09). The quality stats endpoint uses the Supabase Admin Client for live counts and is protected by `SupabaseAuthGuard` and `AdminGuard`.
 
 G. Feature contracts and product correctness — P1/P2
 G1. Fix AI generation enum mismatch
@@ -263,7 +263,7 @@ Add evidence-grounded reranking/explanations. (Done - PR-10)
 Compare. (Done - evaluation scripts and sample metrics generated)
 
 Phase 5 — Finish admin, testing, docs, and FYP package
-Complete operational/admin functions. (Pending)
+Complete operational/admin functions. (Done — PR-09 Admin Quality Dashboard)
 
 Add integration tests. (Pending)
 
@@ -297,6 +297,8 @@ Do not claim AI ranking is better until the baseline comparison is complete.
 
 9. Interview and FYP narrative after verified completion
 Problem: Job seekers spend too much effort searching multiple sources and manually assessing fit.
+
+Architecture: The project uses a Hybrid Architecture where n8n (hosted on AWS) acts as the orchestrator for scheduled syncs, while NestJS handles the core data processing and API logic.
 Solution: Outsauce is a Two-Sided AI Marketplace. It collects from 6 permitted sources, records provenance, removes duplicates, and ranks opportunities against each user's profile with evidence-based explanations. It also parses CVs to auto-fill profiles and allows employers to search for top talent.
 AI contribution: Compare a transparent baseline with AI ranking. Report measured quality and failure cases.
 Backend contribution: Build durable ingestion, source adapters, idempotency, normalized Postgres data, secure ownership boundaries.

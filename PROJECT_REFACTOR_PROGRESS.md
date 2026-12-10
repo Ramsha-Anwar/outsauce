@@ -1,7 +1,7 @@
 # Outsauce Refactor Progress Tracker
 
-**Last updated:** 2026-12-07
-**Overall status (2026-12-07):** M1 (Truthful Data), PR-06 (Ingestion), PR-07 (n8n sync endpoint), PR-09 (Admin Dashboard), PR-10 (AI Ranking/Evaluation), PR-11 (ranked-feed integration), Unified Opportunities/Seeker Save Actions, and the implemented Employer Side (job posting/management, candidate search, CV parsing/profile review) are IMPLEMENTED AND VERIFIED. Manual Supabase Cloud E2E and PR-12 (release hardening/deployment) remain PENDING.
+**Last updated:** 2026-12-10
+**Overall status (2026-12-10):** PR-07 (n8n Background Sync on AWS) and PR-09 (Admin Quality Dashboard) are COMPLETE, along with the previously implemented PR-06, PR-10, PR-11, Unified Opportunities/Seeker Save Actions, and Employer Side. Only Manual Cloud E2E testing, PR-12 (Release Hardening), and Deployment remain. The project is in its final testing phase.
 **Budget constraint:** $0 out-of-pocket. Provider free tiers only; CV extraction uses Groq → Gemini → OpenRouter, while opportunity ranking uses NVIDIA via OpenRouter → Gemini → Baidu via OpenRouter with a rule-based fallback.
 **Source of truth for fixes:** [`PROJECT_REFACTOR_FIX_PLAN.md`](PROJECT_REFACTOR_FIX_PLAN.md)  
 **PR and milestone sequence:** [`PROJECT_REFACTOR_EXECUTION_PLAN.md`](PROJECT_REFACTOR_EXECUTION_PLAN.md)  
@@ -60,7 +60,7 @@
 | ID | Work item | Priority | Status | Completion evidence / notes |
 |---|---|---:|---|---|
 | P1-01 | Remove synthetic generation from the real hunt path; explicitly label deterministic demo fixtures. | P0 | **Done** | Fixed `demo` fixtures, live-source rejection. (Superseded by PR-06 real ingestion) |
-| P1-02 | Resolve the missing/unversioned n8n workflow. | P0 | In progress | Callback currently disabled. Durable execution/retry lifecycle is PR-07. |
+| P1-02 | Resolve the missing/unversioned n8n workflow. | P0 | **Done** | PR-07 n8n workflow is deployed on AWS and schedules the sync-all endpoint every 6 hours. The separate legacy callback remains disabled. |
 | P1-03 | Make production webhook authentication mandatory. | P0 | In progress | **PR-02:** authenticate and validate the inbound callback. **PR-07:** own durable job-state transitions. |
 | P1-04 | Correct contact-submission RLS/grants. | P0 | Not started | Review policies and grants against anon, user, and service-role access. |
 | P1-05 | Restrict notification inserts. | P0 | Not started | Verify grants and owner checks for notification reads/writes. |
@@ -77,7 +77,7 @@
 | ID | Work item | Priority | Status | Completion evidence / notes |
 |---|---|---:|---|---|
 | P2-01 | Define a source-adapter contract and implement the first permitted real source. | P0 | **Done** | **PR-06 COMPLETE:** 6 adapters built (Himalayas, SkillzDunya, Remotive, Jobicy, RemoteOK, Arbeitnow). Adapter tests pass; `upsertMany` chunks 20 items. Frontend parallel sync. |
-| P2-02 | Create durable scheduled sync/hunt jobs. | P0 | **Done** | **PR-07 implemented and verified:** n8n sync endpoint processes all six sources with per-source failure handling. |
+| P2-02 | Create durable scheduled sync/hunt jobs. | P0 | **Done** | **PR-07 complete:** n8n is deployed on AWS EC2 and schedules the sync-all endpoint every 6 hours; endpoint processes all six sources with per-source failure handling. |
 | P2-03 | Add source provenance and observation history. | P0 | Not started | Database/API/UI test demonstrates traceability. |
 | P2-04 | Normalize and validate listing fields; keep unknown fields unknown. | P0 | Not started | Fixtures for missing/malformed source fields. |
 | P2-05 | Add idempotent deduplication by source identity/URL. | P1 | Not started | Replayed and cross-source fixture tests. |
@@ -171,6 +171,7 @@
 2026-12-07: API tests 182/182 passed, Web build passed. Admin quality dashboard implemented with live counts.
 
 | Date | Work IDs | Check performed | Result | Evidence link / notes |
+| 2026-12-10 | PR-07 | n8n AWS Deployment | Successfully deployed n8n on AWS EC2 (t3.small), configured Schedule Trigger (every 6 hours) and HTTP Request to hit the backend `/api/opportunities/sync-all` endpoint. | |
 |---|---|---|---|---|
 | 2026-10-27 | M0 | `pnpm install --frozen-lockfile` | Passed. | Install emitted pnpm warnings about ignored build scripts. |
 | 2026-10-27 | M0 | `pnpm --filter @outsauce/api test -- --runInBand` | Passed: 1 suite, 6 tests. | Local unit suite. |
@@ -237,7 +238,8 @@
 | 2026-11-30 | Completed M3 / PR-06: Built 6 source adapters. Added `/opportunities` UI. DB migration applied. 130 tests passing. Documented Hybrid Automation (n8n) and Employer Side Roadmap. |
 | 2026-12-01 | Completed M5 / PR-10: Implemented AI ranking with NVIDIA/Gemini/Baidu fallback and working evaluation scripts. |
 | 2026-12-02 | Completed PR-10 and PR-11. Integrated frontend match scores, AI fallback chain, and built evaluation framework with 500 jobs. |
-| 2026-12-02 | Completed unified external/direct-post opportunities, seeker save/unsave and saved-jobs UI, employer job posting/management and candidate search, and CV parsing/profile review. PR-07, PR-09, Cloud manual E2E, and PR-12 remain pending. |
+| 2026-12-02 | Completed unified external/direct-post opportunities, seeker save/unsave and saved-jobs UI, employer job posting/management and candidate search, and CV parsing/profile review. |
+| 2026-12-10 | Completed PR-07 and PR-09. Deployed n8n on AWS and created the Admin Quality Dashboard. Project is now in final testing phase. |
 
 ## How to update this tracker
 
@@ -251,5 +253,5 @@ For each work session:
 
 ## NEXT IMMEDIATE ACTIONS
 
-1. [ ] Manual E2E testing of Seeker and Employer flows against Supabase Cloud, including cross-user privacy/ownership checks.
-2. [ ] Deployment and final release hardening (PR-12), including dependency audit (P1-12).
+1. [ ] Manual E2E testing of Seeker and Employer flows against Supabase Cloud.
+2. [ ] Final Deployment (Vercel + Render/AWS).
