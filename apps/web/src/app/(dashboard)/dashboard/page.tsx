@@ -14,14 +14,35 @@ export default async function DashboardPage() {
   };
 
   if (user) {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('onboarding_completed, user_type')
-      .eq('id', user.id)
-      .maybeSingle();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
 
-    data.profileComplete = profile?.onboarding_completed === true;
-    data.userType = profile?.user_type ?? 'job_seeker';
+    if (session?.access_token) {
+      try {
+        const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+        const response = await fetch(`${apiBase}/api/auth/profile`, {
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          cache: 'no-store',
+        });
+
+        if (response.ok) {
+          const profile = (await response.json()) as {
+            onboarding_completed?: boolean | null;
+            user_type?: string | null;
+          };
+          data.profileComplete = profile.onboarding_completed === true;
+          data.userType = profile.user_type === 'employer' ? 'employer' : 'job_seeker';
+        } else {
+          console.warn(`Dashboard profile request returned ${response.status}`);
+        }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.warn(`Dashboard profile request failed: ${message}`);
+      }
+    }
   }
 
   return <DashboardClient data={data} />;

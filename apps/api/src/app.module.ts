@@ -12,6 +12,7 @@ import { HealthModule } from './modules/health/health.module';
 import { EmployerModule } from './modules/employer/employer.module';
 import { ProfileModule } from './modules/profile/profile.module';
 import { EmployerJobsModule } from './modules/employer-jobs/employer-jobs.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { EmployerJobsModule } from './modules/employer-jobs/employer-jobs.module
     HealthModule,
     EmployerModule,
     EmployerJobsModule,
+    DashboardModule,
   ],
 })
 export class AppModule {}

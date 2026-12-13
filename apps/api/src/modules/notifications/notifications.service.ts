@@ -25,10 +25,47 @@ export interface CreateNotificationInput {
 
 @Injectable()
 export class NotificationsService {
+  private readonly welcomeNotifications = new Map<string, Promise<unknown>>();
+
   constructor(private readonly supabaseService: SupabaseService) {}
 
   private get supabase() {
     return this.supabaseService.getAdminClient();
+  }
+
+  async createWelcomeIfMissing(userId: string) {
+    const existingRequest = this.welcomeNotifications.get(userId);
+    if (existingRequest) return existingRequest;
+    const request = this.createWelcomeNotificationIfMissing(userId);
+    this.welcomeNotifications.set(userId, request);
+    try {
+      return await request;
+    } finally {
+      if (this.welcomeNotifications.get(userId) === request) {
+        this.welcomeNotifications.delete(userId);
+      }
+    }
+  }
+
+  private async createWelcomeNotificationIfMissing(userId: string) {
+    const title = 'Welcome to OutSauce!';
+    const message = 'Complete your profile to get started.';
+    const { data, error } = await this.supabase
+      .from('notifications')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('type', 'system_alert')
+      .eq('title', title)
+      .limit(1);
+    if (error) throw new InternalServerErrorException(error.message);
+    if (data?.length) return null;
+    return this.create({
+      userId,
+      type: 'system_alert',
+      title,
+      message,
+      link: '/onboarding',
+    });
   }
 
   async findByUserId(userId: string) {
@@ -73,6 +110,44 @@ export class NotificationsService {
       );
     }
     return data;
+  }
+
+  async markAsUnread(userId: string, notificationId: string) {
+    const { data, error } = await this.supabase
+      .from('notifications')
+      .update({ read: false })
+      .eq('id', notificationId)
+      .eq('user_id', userId)
+      .in('type', [...ALLOWED_NOTIFICATION_TYPES])
+      .select('*')
+      .maybeSingle();
+
+    if (error) throw new InternalServerErrorException(error.message);
+    if (!data) {
+      throw new ForbiddenException(
+        'Notification not found or you do not have access to it',
+      );
+    }
+    return data;
+  }
+
+  async deleteNotification(userId: string, notificationId: string) {
+    const { data, error } = await this.supabase
+      .from('notifications')
+      .delete()
+      .eq('id', notificationId)
+      .eq('user_id', userId)
+      .in('type', [...ALLOWED_NOTIFICATION_TYPES])
+      .select('id')
+      .maybeSingle();
+
+    if (error) throw new InternalServerErrorException(error.message);
+    if (!data) {
+      throw new ForbiddenException(
+        'Notification not found or you do not have access to it',
+      );
+    }
+    return { deleted: true };
   }
 
   async markAllAsRead(userId: string) {

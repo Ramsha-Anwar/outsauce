@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { AiService } from '../ai/ai.service';
 import { SupabaseService } from '../../supabase/supabase.service';
 import type { SearchCandidatesDto } from './dto/search-candidates.dto';
+import { NotificationsService } from '../notifications/notifications.service';
 
 type Experience = {
   role?: string | null;
@@ -61,6 +62,7 @@ export class EmployerService {
   constructor(
     private readonly supabaseService: SupabaseService,
     private readonly aiService: AiService,
+    private readonly notifications?: NotificationsService,
   ) {}
 
   private get supabase() {
@@ -166,6 +168,22 @@ export class EmployerService {
     const profile = data as ProfileRow | null;
     if (!profile || profile.is_discoverable !== true) {
       throw new NotFoundException('Candidate profile not found.');
+    }
+
+    if (this.notifications) {
+      try {
+        await this.notifications.create({
+          userId: candidateId,
+          type: 'system_alert',
+          title: 'Your profile was viewed',
+          message: 'An employer viewed your candidate profile.',
+          link: '/notifications',
+        });
+      } catch (notificationError) {
+        this.logger.warn(
+          `Could not notify candidate ${candidateId} about a profile view: ${this.errorMessage(notificationError)}`,
+        );
+      }
     }
 
     return {

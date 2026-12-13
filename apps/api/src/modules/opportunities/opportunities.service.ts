@@ -69,68 +69,53 @@ export class OpportunitiesService {
   async getRankedOpportunities(
     userId: string,
     filters: ListFilters,
-    useAi: boolean = true,
   ) {
     await this.repository.markStaleEmployerPosts();
-    const userRankingProfile = await this.repository.getUserProfile(userId);
-    const response = await this.repository.list(filters);
-    const normalized = response.items.map((row) => ({
-      row,
-      normalized: { ...this.toNormalized(row), externalId: row.id },
-    }));
-    const baseline = new Map(
-      normalized.map(({ row, normalized: job }) => [
-        row.id,
-        this.ruleBasedRanker.score(userRankingProfile, job),
-      ]),
-    );
-    const aiCandidates = useAi
-      ? [...baseline.entries()]
-          .sort((a, b) => b[1].score - a[1].score)
-          .slice(0, 20)
-      : [];
-    const aiIds = new Set(aiCandidates.map(([id]) => id));
-    const aiJobs = normalized
-      .filter(({ row }) => aiIds.has(row.id))
-      .map(({ normalized: job }) => job);
-    let aiScores = [] as Awaited<ReturnType<AiRankerService['scoreBatch']>>;
-    if (aiJobs.length) {
-      try {
-        aiScores = await this.aiRanker.scoreBatch(userRankingProfile, aiJobs);
-      } catch (error) {
-        this.logger.warn(
-          `AI ranking failed; using baseline scores: ${(error as Error).message}`,
-        );
-      }
-    }
-    const aiById = new Map(
-      aiScores.map((score) => [score.opportunityId, score]),
-    );
-    const savedIds = await this.repository.getSavedOpportunityIds(
-      userId,
-      response.items.map((row) => row.id),
-    );
-    const items = normalized
-      .map(({ row }) => {
+    const response =
+      typeof this.repository.listForRanking === 'function'
+        ? await this.repository.listForRanking(userId, {
+            ...filters,
+            minMatchScore: Math.max(20, filters.minMatchScore ?? 0),
+          })
+        : await this.repository.list(filters);
+    const minimumScore = Math.max(20, filters.minMatchScore ?? 0);
+    const allItems = response.items
+      .map((row) => {
         const publicRow = { ...row };
         delete publicRow.raw;
         delete publicRow.contact_email;
         delete publicRow.description;
-        const score = aiById.get(row.id) ?? baseline.get(row.id)!;
         return {
           ...publicRow,
           job_type: row.job_type ?? 'external',
           is_active: row.is_active ?? true,
-          is_saved: savedIds.has(row.id),
-          matchScore: score,
+          matchScore: {
+            opportunityId: row.id,
+            score: row.match_score ?? 0,
+            reasons: row.match_reasons ?? [],
+            method: 'saved',
+          },
         };
       })
+      .filter((item) => item.matchScore.score >= minimumScore)
       .sort((a, b) => b.matchScore.score - a.matchScore.score);
+    const totalCount = response.totalCount;
+    const page = Math.max(1, filters.page ?? 1);
+    const pageSize = Math.min(100, Math.max(1, filters.pageSize ?? 20));
+    const items = allItems;
+    const savedIds = await this.repository.getSavedOpportunityIds(
+      userId,
+      items.map((item) => item.id),
+    );
+    const itemsWithSavedState = items.map((item) => ({
+      ...item,
+      is_saved: savedIds.has(item.id),
+    }));
     return {
-      items,
-      totalCount: response.totalCount,
-      page: response.page,
-      pageSize: response.pageSize,
+      items: itemsWithSavedState,
+      totalCount,
+      page,
+      pageSize,
     };
   }
 
@@ -199,6 +184,7 @@ export class OpportunitiesService {
   async sync(
     sourceKey: string,
     criteria: SearchCriteria,
+    userId?: string,
   ): Promise<SyncResponse> {
     const adapter = this.adapters.get(sourceKey);
     if (!adapter) {
@@ -231,14 +217,73 @@ export class OpportunitiesService {
       };
     }
 
-    const upsert = await this.repository.upsertMany(result.page.items);
+    const originalCount = result.page.items.length;
+    let limitedItems = result.page.items.slice(0, 20);
+    let ruleScores: ReturnType<RuleBasedRankerService['score']>[] = [];
+    if (userId && limitedItems.length) {
+      const profile = await this.repository.getUserProfile(userId);
+      const jobs = limitedItems.map((item) => ({
+        ...item,
+        externalId: item.externalId,
+      }));
+      ruleScores = jobs.map((job) =>
+        this.ruleBasedRanker.score(profile, job),
+      );
+      const relevantIndexes = ruleScores
+        .map((score, index) => (score.score > 0 ? index : -1))
+        .filter((index) => index >= 0);
+      const filteredCount = jobs.length - relevantIndexes.length;
+      this.logger.log(
+        `[Sync] Filtered out ${filteredCount} irrelevant jobs (score 0)`,
+      );
+      limitedItems = relevantIndexes.map((index) => limitedItems[index]);
+      ruleScores = relevantIndexes.map((index) => ruleScores[index]);
+    }
     this.logger.log(
-      `sync ok: source=${sourceKey} fetched=${result.page.items.length} inserted=${upsert.inserted} updated=${upsert.updated}`,
+      `[Sync] Source=${sourceKey} fetched=${originalCount}, keeping=${limitedItems.length}`,
+    );
+    const upsert = await this.repository.upsertMany(limitedItems);
+    if (userId && limitedItems.length) {
+      const profile = await this.repository.getUserProfile(userId);
+      const jobs = limitedItems;
+      const candidates = ruleScores
+        .filter((score) => score.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 20);
+      const aiJobs = jobs.filter((job) =>
+        candidates.some((score) => score.opportunityId === job.externalId),
+      );
+      let aiScores: Awaited<ReturnType<AiRankerService['scoreBatch']>> = [];
+      try {
+        aiScores = await this.aiRanker.scoreBatch(profile, aiJobs);
+      } catch (error) {
+        this.logger.warn(`AI scoring during sync failed: ${(error as Error).message}`);
+      }
+      const aiById = new Map(aiScores.map((score) => [score.opportunityId, score]));
+      await this.repository.saveMatchScores(
+        userId,
+        sourceKey,
+        jobs.map((job, index) => {
+          const baseline = ruleScores[index];
+          const ai = aiById.get(job.externalId);
+          return {
+            externalId: job.externalId,
+            score: ai?.score ?? baseline.score,
+            reasons: (ai?.reasons ?? baseline.reasons).map((reason) =>
+              typeof reason === 'string' ? reason : reason.detail,
+            ),
+            method: ai?.method ?? baseline.method,
+          };
+        }),
+      );
+    }
+    this.logger.log(
+      `sync ok: source=${sourceKey} fetched=${originalCount} keeping=${limitedItems.length} inserted=${upsert.inserted} updated=${upsert.updated}`,
     );
 
     return {
       sourceKey,
-      itemsFetched: result.page.items.length,
+      itemsFetched: limitedItems.length,
       itemsInserted: upsert.inserted,
       itemsUpdated: upsert.updated,
       fetchedAt: result.page.fetchedAt,

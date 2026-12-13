@@ -11,6 +11,7 @@ export interface ParsedCvData {
     institution: string | null;
     year: string | null;
   }>;
-  contact?: { email?: string | null; phone?: string | null; name?: string | null };
+  contact?: { email?: string | null; phone?: string | null; name?: string | null; linkedin?: string | null };
+  summary?: string | null;
 }
 

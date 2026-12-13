@@ -44,6 +44,8 @@ export interface OpportunityRow {
   contact_email?: string | null;
   description?: string | null;
   is_active?: boolean;
+  match_score?: number | null;
+  match_reasons?: string[] | null;
 }
 
 export interface ListFilters {
@@ -54,6 +56,7 @@ export interface ListFilters {
   page?: number;
   pageSize?: number;
   jobType?: OpportunityJobType;
+  minMatchScore?: number;
 }
 
 export interface ListResult {
@@ -118,7 +121,7 @@ export class OpportunitiesRepository {
     const client = this.supabaseService.getAdminClient();
     const { data, error } = await client
       .from('profiles')
-      .select('skills, headline, location, bio')
+      .select('skills, target_roles, headline, location, bio')
       .eq('id', userId)
       .maybeSingle();
 
@@ -135,13 +138,14 @@ export class OpportunitiesRepository {
 
     const profile = data as {
       skills?: string[] | null;
+      target_roles?: string[] | null;
       headline?: string | null;
       location?: string | null;
       bio?: string | null;
     };
     return {
       skills: profile.skills ?? [],
-      targetRoles: profile.headline ? [profile.headline] : [],
+      targetRoles: profile.target_roles ?? [],
       location: profile.location ?? null,
       bio: profile.bio ?? null,
     };
@@ -251,19 +255,20 @@ export class OpportunitiesRepository {
       .from('opportunities')
       .select('*', { count: 'exact' })
       .eq('is_active', true)
-      .neq('status', 'closed')
       .order('last_seen_at', { ascending: false })
       .range(from, to);
 
     if (filters.sourceKey) query = query.eq('source_key', filters.sourceKey);
     if (filters.status) query = query.eq('status', filters.status);
+    else query = query.neq('status', 'closed');
     if (filters.jobType) query = query.eq('job_type', filters.jobType);
     if (filters.remoteRegion) {
       query = query.contains('remote_regions', [filters.remoteRegion]);
     }
-    if (filters.q) {
+    const searchTerm = filters.q?.trim();
+    if (searchTerm) {
       query = query.or(
-        `title.ilike.%${filters.q}%,company_name.ilike.%${filters.q}%`,
+        `title.ilike.%${searchTerm}%,company_name.ilike.%${searchTerm}%,description_excerpt.ilike.%${searchTerm}%`,
       );
     }
 
@@ -280,6 +285,108 @@ export class OpportunitiesRepository {
       page,
       pageSize,
     };
+  }
+
+  /** Fetch one ranked page and join its previously saved, user-specific scores. */
+  async listForRanking(
+    userId: string,
+    filters: ListFilters,
+  ): Promise<ListResult> {
+    if (filters.minMatchScore !== undefined) {
+      const pageSize = 100;
+      const first = await this.listForRanking(userId, {
+        ...filters,
+        page: 1,
+        pageSize,
+        minMatchScore: undefined,
+      });
+      const matching = first.items.filter(
+        (row) => (row.match_score ?? -1) >= filters.minMatchScore!,
+      );
+      const pageCount = Math.ceil(first.totalCount / pageSize);
+      for (let nextPage = 2; nextPage <= pageCount; nextPage += 1) {
+        const result = await this.listForRanking(userId, {
+          ...filters,
+          page: nextPage,
+          pageSize,
+          minMatchScore: undefined,
+        });
+        matching.push(
+          ...result.items.filter(
+            (row) => (row.match_score ?? -1) >= filters.minMatchScore!,
+          ),
+        );
+      }
+      matching.sort((a, b) => (b.match_score ?? -1) - (a.match_score ?? -1));
+      const page = Math.max(1, filters.page ?? 1);
+      const requestedPageSize = Math.min(100, Math.max(1, filters.pageSize ?? 20));
+      const start = (page - 1) * requestedPageSize;
+      return {
+        items: matching.slice(start, start + requestedPageSize),
+        totalCount: matching.length,
+        page,
+        pageSize: requestedPageSize,
+      };
+    }
+    const client = this.supabaseService.getAdminClient();
+    const page = Math.max(1, filters.page ?? 1);
+    const pageSize = Math.min(100, Math.max(1, filters.pageSize ?? 20));
+    const from = (page - 1) * pageSize;
+    const to = from + pageSize - 1;
+
+    let query = client
+      .from('opportunities')
+      .select('*', { count: 'exact' })
+      .eq('is_active', true)
+      .order('last_seen_at', { ascending: false })
+      .range(from, to);
+    if (filters.sourceKey) query = query.eq('source_key', filters.sourceKey);
+    if (filters.status) query = query.eq('status', filters.status);
+    else query = query.neq('status', 'closed');
+    if (filters.jobType) query = query.eq('job_type', filters.jobType);
+    const term = filters.q?.trim();
+    if (term) {
+      query = query.or(
+        `title.ilike.%${term}%,company_name.ilike.%${term}%,description_excerpt.ilike.%${term}%`,
+      );
+    }
+
+    const { data, error, count } = await query;
+    if (error) {
+      this.logger.error(`listForRanking failed: ${error.message}`);
+      throw new Error(`Failed to list ranked opportunities: ${error.message}`);
+    }
+    let rows = (data ?? []) as OpportunityRow[];
+    const scoreResult = rows.length
+      ? await client
+          .from('match_scores')
+          .select('opportunity_id, score, reasons')
+          .eq('user_id', userId)
+          .in('opportunity_id', rows.map((row) => row.id))
+      : { data: [], error: null };
+    if (scoreResult.error) {
+      this.logger.error(`listForRanking scores failed: ${scoreResult.error.message}`);
+      throw new Error('Failed to load saved opportunity scores.');
+    }
+    const scores = new Map(
+      (scoreResult.data ?? []).map((score) => [score.opportunity_id, score]),
+    );
+    const items = rows
+      .map((row) => {
+        const score = scores.get(row.id);
+        return {
+          ...row,
+          match_score: score?.score ?? null,
+          match_reasons: score?.reasons ?? [],
+        };
+      })
+      .filter(
+        (row) =>
+          filters.minMatchScore === undefined ||
+          (row.match_score ?? -1) >= filters.minMatchScore,
+      )
+      .sort((a, b) => (b.match_score ?? -1) - (a.match_score ?? -1));
+    return { items, totalCount: count ?? 0, page, pageSize };
   }
 
   async findById(id: string): Promise<OpportunityRow | null> {
@@ -320,6 +427,42 @@ export class OpportunitiesRepository {
       throw new Error('Could not load saved opportunity state.');
     }
     return new Set((data ?? []).map((row) => row.opportunity_id));
+  }
+
+  async saveMatchScores(
+    userId: string,
+    sourceKey: string,
+    scores: Array<{ externalId: string; score: number; reasons: string[]; method: string }>,
+  ): Promise<void> {
+    if (!scores.length) return;
+    const client = this.supabaseService.getAdminClient();
+    const { data: opportunities, error: lookupError } = await client
+      .from('opportunities')
+      .select('id, external_id')
+      .eq('source_key', sourceKey)
+      .in('external_id', scores.map((score) => score.externalId));
+    if (lookupError) throw new Error('Failed to find synced opportunities.');
+    const opportunityIds = new Map(
+      (opportunities ?? []).map((row) => [row.external_id, row.id]),
+    );
+    const { error } = await client.from('match_scores').upsert(
+      scores.flatMap((score) => {
+        const opportunityId = opportunityIds.get(score.externalId);
+        return opportunityId ? [{
+          user_id: userId,
+          opportunity_id: opportunityId,
+          score: score.score,
+          reasons: score.reasons,
+          scoring_method: score.method,
+          scored_at: new Date().toISOString(),
+        }] : [];
+      }),
+        { onConflict: 'user_id,opportunity_id' },
+      );
+    if (error) {
+      this.logger.error(`saveMatchScores failed: ${error.message}`);
+      throw new Error('Failed to save opportunity match scores.');
+    }
   }
 
   async markStaleEmployerPosts(): Promise<number> {

@@ -4,33 +4,43 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { BentoCard } from '@/components/ui/bento-card';
+import { StatsGrid } from '@/components/dashboard/StatsGrid';
 import { apiClient } from '@/lib/api-client';
-import { Users, Activity, Sparkles, Shield, BarChart3, CreditCard } from 'lucide-react';
+import {
+  Users,
+  Activity,
+  Shield,
+  BarChart3,
+  CreditCard,
+  Briefcase,
+  Building2,
+} from 'lucide-react';
 
-interface Analytics {
-  totalUsers: number;
-  totalLeadsSaved: number;
-  totalScrapesRun: number;
+interface AdminRecentUser {
+  id: string;
+  email: string | null;
+  full_name: string | null;
+  user_type: string | null;
+  created_at: string;
 }
 
-const container = {
-  hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.1
-    }
-  }
-};
+interface AdminStats {
+  role: 'admin';
+  totalUsers: number;
+  totalJobsSynced: number;
+  activeEmployers: number;
+  systemHealth: string;
+  recentUsers: AdminRecentUser[];
+}
 
 export default function AdminOverviewPage() {
-  const [data, setData] = useState<Analytics | null>(null);
+  const [data, setData] = useState<AdminStats | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function fetchData() {
       try {
-        const response = await apiClient<Analytics>('/api/admin/analytics');
+        const response = await apiClient<AdminStats>('/api/dashboard/stats');
         setData(response);
       } catch (e) {
         console.error(e);
@@ -41,9 +51,36 @@ export default function AdminOverviewPage() {
     fetchData();
   }, []);
 
+  const statItems = [
+    {
+      title: 'Total Users',
+      value: data?.totalUsers ?? 0,
+      icon: Users,
+      color: 'red' as const,
+    },
+    {
+      title: 'Jobs Synced',
+      value: data?.totalJobsSynced ?? 0,
+      icon: Briefcase,
+      color: 'blue' as const,
+    },
+    {
+      title: 'Active Employers',
+      value: data?.activeEmployers ?? 0,
+      icon: Building2,
+      color: 'amber' as const,
+    },
+    {
+      title: 'System Health',
+      value: data?.systemHealth ?? '99.9%',
+      icon: Activity,
+      color: 'green' as const,
+    },
+  ];
+
   return (
     <div className="space-y-8 pb-8">
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: "easeOut" }}
@@ -61,37 +98,52 @@ export default function AdminOverviewPage() {
         </p>
       </motion.div>
 
-      <motion.div 
-        variants={container}
-        initial="hidden"
-        animate="show"
-        className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
-      >
-        <DashboardMetricCard 
-          title="Total Registered Users" 
-          value={loading ? "..." : data?.totalUsers || 0} 
-          description="Active accounts across platform" 
-          icon={<Users className="h-5 w-5 text-brand-red" />}
-          iconContainerClass="bg-brand-red/10 border-brand-red/20 text-brand-red"
-          delay={0.1}
-        />
-        <DashboardMetricCard 
-          title="Global Hunts Run"
-          value={loading ? "..." : data?.totalScrapesRun || 0} 
-          description="Total execution count" 
-          icon={<Activity className="h-5 w-5 text-blue-500" />}
-          iconContainerClass="bg-blue-500/10 border-blue-500/20 text-blue-500"
-          delay={0.2}
-        />
-        <DashboardMetricCard 
-          title="Total Leads Captured" 
-          value={loading ? "..." : data?.totalLeadsSaved || 0} 
-          description="Global user database growth" 
-          icon={<Sparkles className="h-5 w-5 text-emerald-500" />}
-          iconContainerClass="bg-emerald-500/10 border-emerald-500/20 text-emerald-500"
-          delay={0.3}
-        />
-      </motion.div>
+      <StatsGrid items={statItems} loading={loading} />
+
+      <BentoCard delay={0.35}>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-xl font-bold text-text-main">Recent Registered Users</h2>
+          <Link href="/admin/users" className="text-sm font-medium text-brand-red hover:underline">
+            View all
+          </Link>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-border text-muted-foreground">
+                <th className="py-2 pr-4 font-medium">Name</th>
+                <th className="py-2 pr-4 font-medium">Email</th>
+                <th className="py-2 pr-4 font-medium">Role</th>
+                <th className="py-2 font-medium">Joined</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/60">
+              {(data?.recentUsers ?? []).length > 0 ? (
+                data!.recentUsers.map((user) => (
+                  <tr key={user.id}>
+                    <td className="py-2.5 pr-4 font-medium text-text-main">
+                      {user.full_name || '—'}
+                    </td>
+                    <td className="py-2.5 pr-4 text-text-muted">{user.email || '—'}</td>
+                    <td className="py-2.5 pr-4 capitalize text-text-muted">
+                      {(user.user_type || 'job_seeker').replace('_', ' ')}
+                    </td>
+                    <td className="py-2.5 text-text-muted">
+                      {new Date(user.created_at).toLocaleDateString()}
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={4} className="py-6 text-center text-muted-foreground">
+                    {loading ? 'Loading recent users...' : 'No recent users found.'}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </BentoCard>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
@@ -111,7 +163,7 @@ export default function AdminOverviewPage() {
             </div>
           </BentoCard>
         </div>
-        
+
         <div className="lg:col-span-1">
           <BentoCard delay={0.5} className="h-full relative overflow-hidden group/actions">
             <div className="absolute -top-24 -right-24 w-48 h-48 bg-brand-red/20 dark:bg-brand-red/30 rounded-full blur-3xl opacity-50 group-hover/actions:opacity-100 transition-opacity duration-700" />
@@ -125,33 +177,6 @@ export default function AdminOverviewPage() {
         </div>
       </div>
     </div>
-  );
-}
-
-type DashboardMetricCardProps = {
-  title: string;
-  value: string | number;
-  description: string;
-  icon: React.ReactNode;
-  iconContainerClass?: string;
-  delay?: number;
-};
-
-function DashboardMetricCard({ title, value, description, icon, iconContainerClass, delay }: DashboardMetricCardProps) {
-  return (
-    <BentoCard delay={delay} className="p-6 relative group overflow-hidden">
-      <div className="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-gradient-to-br from-current to-transparent opacity-[0.03] rounded-full blur-2xl group-hover:opacity-10 transition-opacity duration-500" style={{ color: 'inherit' }} />
-      <div className="flex items-center justify-between mb-4 relative z-10">
-        <p className="text-sm font-medium text-text-muted">{title}</p>
-        <div className={`p-2.5 rounded-xl border shadow-sm transition-transform duration-300 group-hover:scale-110 ${iconContainerClass || 'bg-white/50 dark:bg-black/20 border-black/[0.08] dark:border-white/[0.1]'}`}>
-          {icon}
-        </div>
-      </div>
-      <div>
-        <p className="text-3xl font-bold tracking-tight text-text-main">{value}</p>
-        <p className="mt-1 text-sm text-text-muted">{description}</p>
-      </div>
-    </BentoCard>
   );
 }
 

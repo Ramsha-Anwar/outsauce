@@ -14,7 +14,10 @@ export function createClient() {
       );
     }
 
-    client = createBrowserClient(url, key);
+    client = createBrowserClient(url, key, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+      cookieOptions: { maxAge: 60 * 60 * 24 * 30 },
+    });
   }
   return client;
 }

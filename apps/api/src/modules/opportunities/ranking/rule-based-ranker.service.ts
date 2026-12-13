@@ -18,28 +18,40 @@ export class RuleBasedRankerService {
   ): RankedOpportunity {
     let total = 0;
     const reasons: RankingReason[] = [];
+    const jobText = `${opportunity.title} ${opportunity.descriptionExcerpt ?? ''}`.toLowerCase();
+    const skills = (profile.skills ?? [])
+      .flatMap((skill) => skill.split(','))
+      .map((skill) => skill.trim().toLowerCase())
+      .filter(Boolean);
+    const targetRoles = (profile.targetRoles ?? [])
+      .flatMap((role) => role.split(','))
+      .map((role) => role.trim().toLowerCase())
+      .filter(Boolean);
+    const matchedSkills = skills.filter((skill) => jobText.includes(skill));
+    const matchedRoles = targetRoles.filter((role) => jobText.includes(role));
+
+    if (matchedSkills.length === 0 && matchedRoles.length === 0) {
+      return {
+        opportunityId: opportunity.externalId,
+        score: 0,
+        reasons: [],
+        method: 'rule_based',
+        modelVersion: 'baseline-v1',
+        scoredAt: new Date().toISOString(),
+      };
+    }
 
     // 1. Skills Match (Max 40 points)
-    if (profile.skills && profile.skills.length > 0) {
-      const jobText = `${opportunity.title} ${
-        opportunity.descriptionExcerpt ?? ''
-      } ${(opportunity.categories ?? []).join(' ')}`.toLowerCase();
-
-      const matchedSkills = profile.skills.filter((skill) =>
-        jobText.includes(skill.toLowerCase()),
-      );
-
-      if (matchedSkills.length > 0) {
-        const skillScore = Math.min(matchedSkills.length * 10, 40);
-        total += skillScore;
-        reasons.push({
-          field: 'skills',
-          detail: `Matched ${matchedSkills.length} skills (${matchedSkills.join(
-            ', ',
-          )})`,
-          weight: skillScore,
-        });
-      }
+    if (matchedSkills.length > 0) {
+      const skillScore = Math.min(matchedSkills.length * 10, 40);
+      total += skillScore;
+      reasons.push({
+        field: 'skills',
+        detail: `Matched ${matchedSkills.length} skills (${matchedSkills.join(
+          ', ',
+        )})`,
+        weight: skillScore,
+      });
     }
 
     // 2. Location Match (Max 20 points)
@@ -71,18 +83,13 @@ export class RuleBasedRankerService {
     }
 
     // 3. Title/Role Match (Max 20 points)
-    if (profile.targetRoles && profile.targetRoles.length > 0) {
-      const matchedRole = profile.targetRoles.find((role) =>
-        opportunity.title.toLowerCase().includes(role.toLowerCase()),
-      );
-      if (matchedRole) {
-        total += 20;
-        reasons.push({
-          field: 'title',
-          detail: `Matched target role: ${matchedRole}`,
-          weight: 20,
-        });
-      }
+    if (matchedRoles.length > 0) {
+      total += 20;
+      reasons.push({
+        field: 'title',
+        detail: `Matched target roles: ${matchedRoles.join(', ')}`,
+        weight: 20,
+      });
     }
 
     // 4. Freshness (Max 10 points)

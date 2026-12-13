@@ -23,6 +23,8 @@ export async function updateSession(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+      cookieOptions: { maxAge: 60 * 60 * 24 * 30 },
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -54,7 +56,7 @@ export async function updateSession(request: NextRequest) {
     return clearSessionAndRedirect(request);
   }
 
-  const protectedPaths = ['/dashboard', '/opportunities', '/notifications', '/employer', '/settings', '/admin'];
+  const protectedPaths = ['/dashboard', '/opportunities', '/notifications', '/employer', '/profile', '/settings', '/admin'];
   if (!user && protectedPaths.some((path) => request.nextUrl.pathname.startsWith(path))) {
     return NextResponse.redirect(new URL('/login', request.url));
   }

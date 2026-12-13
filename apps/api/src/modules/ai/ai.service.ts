@@ -12,9 +12,9 @@ export interface AiGenerateInput {
   responseFormat?: 'json';
 }
 
-const DEFAULT_OPENROUTER_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
+const DEFAULT_OPENROUTER_MODEL = 'google/gemma-4-31b-it:free';
 const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-20b';
-const DEFAULT_GEMINI_MODEL = 'gemini-1.5-flash';
+const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 
 @Injectable()
 export class AiService {
@@ -90,6 +90,9 @@ export class AiService {
     model: string,
     input: AiGenerateInput,
   ): Promise<string> {
+    this.logger.log(
+      `[AI] Trying ${endpoint.includes('openrouter') ? 'OpenRouter' : 'Groq'} with model: ${model}`,
+    );
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
@@ -129,6 +132,7 @@ export class AiService {
   }
 
   private async callGemini(input: AiGenerateInput): Promise<string> {
+    this.logger.log(`[AI] Trying Gemini with model: ${this.geminiModel}`);
     const url = new URL(
       `https://generativelanguage.googleapis.com/v1beta/models/${this.geminiModel}:generateContent`,
     );
@@ -150,9 +154,11 @@ export class AiService {
     });
 
     if (!response.ok) {
-      throw new Error(
-        `HTTP ${response.status}: ${(await response.text()).slice(0, 200)}`,
+      const errorBody = await response.text();
+      this.logger.warn(
+        `Gemini request failed: HTTP ${response.status} ${response.statusText}; response: ${errorBody}`,
       );
+      throw new Error(`HTTP ${response.status}: ${errorBody}`);
     }
 
     const result = (await response.json()) as {

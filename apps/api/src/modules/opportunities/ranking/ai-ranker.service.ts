@@ -24,12 +24,9 @@ const aiResponseSchema = z.array(aiScoreItemSchema);
 
 type AiScoreItem = z.infer<typeof aiScoreItemSchema>;
 
-// Provider 1: NVIDIA (via OpenRouter)
-const MODEL_NVIDIA = 'openrouter/nvidia/nemotron-3-ultra-550b-a55b:free';
-// Provider 2: Gemini (Direct Google API)
-const MODEL_GEMINI = 'gemini/gemini-1.5-flash';
-// Provider 3: Baidu (via OpenRouter)
-const MODEL_BAIDU = 'openrouter/baidu/ernie-5.5-flash-preview:free';
+const MODEL_OPENROUTER_PRIMARY = 'google/gemma-4-31b-it:free';
+const MODEL_GEMINI = 'gemini-3.8-flash';
+const MODEL_OPENROUTER_SECONDARY = 'meta-llama/llama-3.3-70b-instruct:free';
 
 @Injectable()
 export class AiRankerService {
@@ -40,6 +37,13 @@ export class AiRankerService {
 
   private readonly batchSize = 5;
   private readonly interBatchDelayMs = 1000;
+  private readonly cacheTtlMs = 10 * 60 * 1000;
+  private readonly cooldownDurationMs = 5 * 60 * 1000;
+  private readonly scoreCache = new Map<
+    string,
+    { expiresAt: number; results: RankedOpportunity[] }
+  >();
+  private cooldownUntil = 0;
 
   async scoreBatch(
     profile: UserRankingProfile,
@@ -47,16 +51,56 @@ export class AiRankerService {
   ): Promise<RankedOpportunity[]> {
     if (!opportunities.length) return [];
 
+    if (opportunities.length > 20) {
+      this.logger.warn(
+        `[AI] Batch size ${opportunities.length} exceeds limit of 20; skipping AI and using rule-based scores.`,
+      );
+      return [];
+    }
+
+    if (Date.now() < this.cooldownUntil) {
+      this.logger.log('[AI] In cooldown, using rule-based scores');
+      return [];
+    }
+
+    const candidates = opportunities;
+    const cacheKey = this.buildCacheKey(profile, candidates);
+    const cached = this.scoreCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.results;
+    }
+
     const results: RankedOpportunity[] = [];
-    for (let i = 0; i < opportunities.length; i += this.batchSize) {
-      const batch = opportunities.slice(i, i + this.batchSize);
+    for (let i = 0; i < candidates.length; i += this.batchSize) {
+      const batch = candidates.slice(i, i + this.batchSize);
       const batchResults = await this.processSingleBatch(profile, batch);
+      if (batchResults.length === 0) break;
       results.push(...batchResults);
-      if (i + this.batchSize < opportunities.length) {
+      if (i + this.batchSize < candidates.length) {
         await new Promise((r) => setTimeout(r, this.interBatchDelayMs));
       }
     }
+
+    if (results.length > 0) {
+      this.scoreCache.set(cacheKey, {
+        expiresAt: Date.now() + this.cacheTtlMs,
+        results,
+      });
+    }
+
     return results;
+  }
+
+  private buildCacheKey(
+    profile: UserRankingProfile,
+    candidates: NormalizedOpportunity[],
+  ): string {
+    return JSON.stringify({
+      skills: profile.skills ?? [],
+      targetRoles: profile.targetRoles ?? [],
+      location: profile.location ?? null,
+      ids: candidates.map((job) => job.externalId),
+    });
   }
 
   private async processSingleBatch(
@@ -65,38 +109,51 @@ export class AiRankerService {
   ): Promise<RankedOpportunity[]> {
     const prompt = this.buildPrompt(profile, batch);
 
-    let responseText: string;
-    let modelVersion: string;
+    let responseText: string | undefined;
+    let modelVersion: string | undefined;
+    const providerErrors: string[] = [];
 
-    // 1. NVIDIA (via OpenRouter Free)
+    // 1. OpenRouter's currently available free Google model.
     try {
-      responseText = await this.callOpenRouter(prompt, 'nvidia/nemotron-3-ultra-550b-a55b:free');
-      modelVersion = MODEL_NVIDIA;
+      responseText = await this.callOpenRouter(prompt, MODEL_OPENROUTER_PRIMARY);
+      modelVersion = `openrouter/${MODEL_OPENROUTER_PRIMARY}`;
     } catch (e) {
-      this.logger.warn(`NVIDIA failed (${(e as Error).message}), trying Gemini...`);
-      
-      // 2. GEMINI (Direct API)
+      providerErrors.push(`OpenRouter primary: ${this.errorMessage(e)}`);
+    }
+
+    // 2. Direct Gemini API.
+    if (!responseText) {
       try {
         responseText = await this.callGemini(prompt);
-        modelVersion = MODEL_GEMINI;
-      } catch (e2) {
-        this.logger.warn(`Gemini failed (${(e2 as Error).message}), trying Baidu...`);
-        
-        // 3. BAIDU (via OpenRouter Free)
-        try {
-          responseText = await this.callOpenRouter(prompt, 'baidu/ernie-5.5-flash-preview:free');
-          modelVersion = MODEL_BAIDU;
-        } catch (e3) {
-          this.logger.error(
-            `All AI providers failed (last: ${(e3 as Error).message}). ` +
-              `Returning empty batch so caller can use rule-based fallback.`,
-          );
-          return [];
-        }
+        modelVersion = `gemini/${MODEL_GEMINI}`;
+      } catch (error) {
+        providerErrors.push(`Gemini: ${this.errorMessage(error)}`);
       }
     }
 
+    // 3. OpenRouter's free Llama fallback.
+    if (!responseText) {
+      try {
+        responseText = await this.callOpenRouter(prompt, MODEL_OPENROUTER_SECONDARY);
+        modelVersion = `openrouter/${MODEL_OPENROUTER_SECONDARY}`;
+      } catch (error) {
+        providerErrors.push(`OpenRouter secondary: ${this.errorMessage(error)}`);
+      }
+    }
+
+    if (!responseText || !modelVersion) {
+      this.cooldownUntil = Date.now() + this.cooldownDurationMs;
+      this.logger.warn(
+        `[AI] All providers failed. Cooldown 5min. Reason: ${providerErrors.join('; ')}`,
+      );
+      return [];
+    }
+
     return this.parseAiResponse(responseText, batch, modelVersion);
+  }
+
+  private errorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
   }
 
   private buildPrompt(
@@ -211,7 +268,7 @@ Return format exactly like this as a JSON object:
 
   private async callGemini(prompt: string): Promise<string> {
     if (!this.geminiKey) throw new Error('GEMINI_API_KEY is not set');
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${this.geminiKey}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_GEMINI}:generateContent?key=${this.geminiKey}`;
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

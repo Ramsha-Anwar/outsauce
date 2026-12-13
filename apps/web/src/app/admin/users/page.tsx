@@ -75,7 +75,7 @@ export default function AdminUsersPage() {
     fullName: '',
     password: '',
     isAdmin: false,
-    userType: 'business_owner',
+    userType: 'job_seeker',
     plan: 'free'
   });
 
@@ -188,7 +188,7 @@ export default function AdminUsersPage() {
             </div>
             <Button 
               onClick={() => {
-                setFormData({ email: '', fullName: '', password: '', isAdmin: false, userType: 'business_owner', plan: 'free' });
+                setFormData({ email: '', fullName: '', password: '', isAdmin: false, userType: 'job_seeker', plan: 'free' });
                 setIsCreateModalOpen(true);
               }}
               className="h-11 bg-brand-red hover:bg-brand-red/90 text-white shadow-[0_0_20px_rgba(196,30,30,0.3)] rounded-xl gap-2"
@@ -298,7 +298,7 @@ export default function AdminUsersPage() {
                                     fullName: user.full_name || '',
                                     password: '',
                                     isAdmin: !!user.is_admin,
-                                    userType: user.user_type || 'business_owner',
+                                    userType: user.user_type === 'employer' ? 'employer' : 'job_seeker',
                                     plan: user.plan || 'free'
                                   });
                                   setIsEditModalOpen(true);
@@ -407,12 +407,11 @@ export default function AdminUsersPage() {
             </div>
             <div className="space-y-2">
               <label className="text-sm font-bold text-text-main ml-1 uppercase tracking-wider text-[10px]">Platform Role</label>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 {([
-                  { value: 'job_seeker',  label: 'Job Seeker',  emoji: '🎯' },
-                  { value: 'freelancer',  label: 'Freelancer',  emoji: '💼' },
-                  { value: 'employer',    label: 'Employer',    emoji: '🏢' },
-                ] as const).map(({ value, label, emoji }) => (
+                  { value: 'job_seeker',  label: 'Job Seeker' },
+                  { value: 'employer',    label: 'Employer' },
+                ] as const).map(({ value, label }) => (
                   <button
                     key={value}
                     type="button"
@@ -423,7 +422,6 @@ export default function AdminUsersPage() {
                         : 'bg-black/5 dark:bg-white/5 border-black/10 dark:border-white/10 text-text-muted hover:border-brand-red/30'
                     }`}
                   >
-                    <span className="text-base">{emoji}</span>
                     {label}
                   </button>
                 ))}

@@ -16,16 +16,48 @@ export default async function DashboardLayout({
   const supabase = await createClient();
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
+  const {
+    data: { session },
+    error: sessionError,
+  } = await supabase.auth.getSession();
 
-  if (user) {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('onboarding_completed')
-      .eq('id', user.id)
-      .single();
+  if (authError) {
+    console.warn('Dashboard layout could not verify the Supabase user:', authError.message);
+  }
 
-    if (profile && profile.onboarding_completed === false) {
+  if (sessionError) {
+    console.warn('Dashboard layout could not read the Supabase session:', sessionError.message);
+  }
+
+  if (user && session?.access_token) {
+    let onboardingIncomplete = false;
+    try {
+      const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const response = await fetch(`${apiBase}/api/auth/profile`, {
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        cache: 'no-store',
+      });
+
+      if (response.ok) {
+        const profile = (await response.json()) as {
+          onboarding_completed?: boolean | null;
+        };
+        onboardingIncomplete = profile.onboarding_completed !== true;
+      } else {
+        console.warn(
+          `Dashboard layout could not fetch profile for user ${user.id}: API returned ${response.status}`,
+        );
+      }
+    } catch (profileError) {
+      const message = profileError instanceof Error ? profileError.message : String(profileError);
+      console.warn(`Dashboard layout profile check failed for user ${user.id}: ${message}`);
+    }
+
+    if (onboardingIncomplete) {
       redirect('/onboarding');
     }
   }

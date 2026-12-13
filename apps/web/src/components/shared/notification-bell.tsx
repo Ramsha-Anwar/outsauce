@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
-import { Bell, Check, ExternalLink } from 'lucide-react';
+import { Bell, Check, ExternalLink, Trash2 } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -54,8 +54,12 @@ export function NotificationBell() {
         }
       )
       .subscribe();
+    const poll = window.setInterval(() => {
+      void fetchUnreadCount();
+    }, 60_000);
 
     return () => {
+      window.clearInterval(poll);
       supabase.removeChannel(channel);
     };
   }, [fetchUnreadCount]);
@@ -79,6 +83,24 @@ export function NotificationBell() {
     await apiClient('/api/notifications/mark-all-read', { method: 'PATCH' }).catch(() => undefined);
   }
 
+  async function deleteNotification(id: string) {
+    const deleted = notifications.find((item) => item.id === id);
+    setNotifications((items) => items.filter((item) => item.id !== id));
+    if (deleted && !deleted.read) {
+      setUnreadCount((count) => Math.max(0, count - 1));
+    }
+    try {
+      await apiClient(`/api/notifications/${id}`, { method: 'DELETE' });
+    } catch {
+      if (deleted) {
+        setNotifications((items) => [deleted, ...items].sort(
+          (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+        ));
+        if (!deleted.read) setUnreadCount((count) => count + 1);
+      }
+    }
+  }
+
   return (
     <div className="relative">
       <button type="button" aria-label={`Notifications (${unreadCount} unread)`} aria-expanded={open} onClick={toggleNotifications} className="relative flex items-center justify-center rounded-xl p-2 text-text-muted transition-colors hover:bg-black/5 hover:text-brand-red dark:hover:bg-white/5">
@@ -92,7 +114,10 @@ export function NotificationBell() {
             <p className="text-sm font-medium">{item.title}</p><p className="mt-0.5 text-xs text-text-muted">{item.message}</p>
             <div className="mt-2 flex items-center justify-between gap-2">
               {item.link ? <Link href={item.link} onClick={() => void markRead(item.id)} className="inline-flex items-center gap-1 text-xs text-brand-red hover:underline"><ExternalLink className="h-3 w-3"/>Open</Link> : <span />}
-              {!item.read && <button type="button" onClick={() => void markRead(item.id)} className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-text-main"><Check className="h-3 w-3"/>Mark read</button>}
+              <div className="flex items-center gap-2">
+                {!item.read && <button type="button" onClick={() => void markRead(item.id)} className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-text-main"><Check className="h-3 w-3"/>Mark read</button>}
+                <button type="button" onClick={() => void deleteNotification(item.id)} aria-label="Delete notification" title="Delete notification" className="rounded p-1 text-text-muted hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>
+              </div>
             </div>
           </div>)}
         </div>

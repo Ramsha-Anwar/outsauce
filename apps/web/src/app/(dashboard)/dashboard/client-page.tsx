@@ -1,42 +1,90 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { BentoCard } from "@/components/ui/bento-card";
-import { Briefcase, Bell, UserRound, CheckCircle2, ArrowRight, FileUp } from "lucide-react";
+import { StatsGrid } from "@/components/dashboard/StatsGrid";
+import { apiClient } from "@/lib/api-client";
+import {
+  Briefcase,
+  Bell,
+  UserRound,
+  CheckCircle2,
+  ArrowRight,
+  Target,
+  Bookmark,
+  User,
+} from "lucide-react";
 import Link from "next/link";
-import { useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { CvUpload } from '@/components/cv/cv-upload';
-import { ProfileAutoFill } from '@/components/profile/profile-auto-fill';
-import type { ParsedCvData } from '@/components/cv/cv-types';
 
 export interface DashboardData {
   userName?: string;
   userType?: string;
   profileComplete: boolean;
 }
+
+interface JobSeekerStatsResponse {
+  role: "job_seeker";
+  totalOpportunities: number;
+  highMatches: number;
+  savedJobs: number;
+  profileCompletion: number;
+}
+
 export function DashboardClient({ data }: { data: DashboardData }) {
-  const [cvDialogOpen, setCvDialogOpen] = useState(false);
-  const [parsedCvData, setParsedCvData] = useState<ParsedCvData | null>(null);
-  const router = useRouter();
+  const [stats, setStats] = useState<JobSeekerStatsResponse | null>(null);
+  const [statsLoading, setStatsLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    async function loadStats() {
+      try {
+        const res = await apiClient<JobSeekerStatsResponse>("/api/dashboard/stats");
+        if (active && res && res.role === "job_seeker") {
+          setStats(res);
+        }
+      } catch {
+        // Keep zero-state fallback if stats fail to load.
+      } finally {
+        if (active) setStatsLoading(false);
+      }
+    }
+    void loadStats();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const statItems = [
+    {
+      title: "Total Jobs Synced",
+      value: stats?.totalOpportunities ?? 0,
+      icon: Briefcase,
+      color: "blue" as const,
+    },
+    {
+      title: "High Matches (70%+)",
+      value: stats?.highMatches ?? 0,
+      icon: Target,
+      color: "green" as const,
+    },
+    {
+      title: "Saved Jobs",
+      value: stats?.savedJobs ?? 0,
+      icon: Bookmark,
+      color: "amber" as const,
+    },
+    {
+      title: "Profile Strength",
+      value: `${stats?.profileCompletion ?? (data.profileComplete ? 100 : 0)}%`,
+      icon: User,
+      color: "default" as const,
+      progress: stats?.profileCompletion ?? (data.profileComplete ? 100 : 0),
+    },
+  ];
 
   return (
     <div className="space-y-8 pb-8">
-      <div className="flex flex-col gap-4 rounded-2xl border border-brand-red/15 bg-brand-red/[0.04] p-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
-          <div className="rounded-xl bg-brand-red/10 p-2.5 text-brand-red"><FileUp className="h-5 w-5" /></div>
-          <div><h2 className="font-semibold text-text-main">Build your profile from your CV</h2><p className="mt-1 text-sm text-text-muted">Upload a PDF and review the extracted skills and experience.</p></div>
-        </div>
-        <Button onClick={() => { setParsedCvData(null); setCvDialogOpen(true); }}><FileUp className="mr-2 h-4 w-4"/>Upload CV</Button>
-      </div>
-      <Dialog open={cvDialogOpen} onOpenChange={(open) => { setCvDialogOpen(open); if (!open) setParsedCvData(null); }}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-          <DialogHeader><DialogTitle>{parsedCvData ? 'Review your profile' : 'Upload your CV'}</DialogTitle><DialogDescription>{parsedCvData ? 'Check and edit your extracted details before saving.' : 'Choose a PDF up to 5 MB. You can review all extracted details before saving.'}</DialogDescription></DialogHeader>
-          {parsedCvData ? <ProfileAutoFill data={parsedCvData} onSkip={() => { setCvDialogOpen(false); setParsedCvData(null); }} onSaved={() => { setCvDialogOpen(false); setParsedCvData(null); router.refresh(); }} /> : <CvUpload onParsed={setParsedCvData} />}
-        </DialogContent>
-      </Dialog>
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -49,6 +97,8 @@ export function DashboardClient({ data }: { data: DashboardData }) {
           Here is what&apos;s happening with your account today.
         </p>
       </motion.div>
+
+      <StatsGrid items={statItems} loading={statsLoading} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">

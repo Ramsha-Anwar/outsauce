@@ -29,10 +29,11 @@ export class OpportunitiesController {
   @Post('sync')
   @UseGuards(SupabaseAuthGuard)
   sync(
+    @CurrentUser() user: { id: string },
     @Body(new ZodValidationPipe(syncOpportunitiesSchema))
     input: SyncOpportunitiesInput,
   ) {
-    return this.service.sync(input.sourceKey, input.criteria);
+    return this.service.sync(input.sourceKey, input.criteria, user.id);
   }
 
   @Post('sync-all')
@@ -47,23 +48,25 @@ export class OpportunitiesController {
   @UseGuards(SupabaseAuthGuard)
   getRanked(
     @CurrentUser() user: { id: string },
-    @Query('useAi') useAi?: string,
     @Query('source_key') sourceKey?: string,
     @Query('status') status?: string,
     @Query('q') q?: string,
+    @Query('min_match_score') minMatchScore?: string,
     @Query('page') page?: string,
     @Query('page_size') pageSize?: string,
   ) {
-    const shouldUseAi = useAi !== 'false';
     const filters = {
       sourceKey,
       status: status as OpportunityStatus | undefined,
       q,
+      minMatchScore: minMatchScore !== undefined && Number.isFinite(Number(minMatchScore))
+        ? Math.min(100, Math.max(0, Number(minMatchScore)))
+        : undefined,
       page: page ? parseInt(page, 10) || 1 : 1,
       pageSize: pageSize ? parseInt(pageSize, 10) || 20 : 20,
     };
 
-    return this.service.getRankedOpportunities(user.id, filters, shouldUseAi);
+    return this.service.getRankedOpportunities(user.id, filters);
   }
 
   @Get()

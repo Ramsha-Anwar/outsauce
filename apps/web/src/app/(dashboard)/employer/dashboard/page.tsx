@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { CandidateSearchDashboard } from "@/components/employer/candidate-search-dashboard";
+import { EmployerDashboardStats } from "@/components/employer/employer-dashboard-stats";
 import { EmployerJobsOverview } from "@/components/employer/employer-jobs-overview";
 
 export default async function EmployerDashboardPage() {
@@ -17,6 +18,7 @@ export default async function EmployerDashboardPage() {
   if (profile?.user_type !== "employer") redirect("/dashboard");
   return (
     <div className="space-y-8">
+      <EmployerDashboardStats />
       <EmployerJobsOverview />
       <CandidateSearchDashboard />
     </div>

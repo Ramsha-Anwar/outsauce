@@ -11,16 +11,33 @@ export async function apiClient<T = unknown>(
     data: { session },
   } = await supabase.auth.getSession();
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(session?.access_token
-        ? { Authorization: `Bearer ${session.access_token}` }
-        : {}),
-      ...options.headers,
-    },
+  const buildHeaders = (accessToken?: string): HeadersInit => ({
+    ...(options.body instanceof FormData
+      ? {}
+      : { 'Content-Type': 'application/json' }),
+    ...options.headers,
+    ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
   });
+
+  let res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: buildHeaders(session?.access_token),
+  });
+
+  if (res.status === 401) {
+    const { data: refreshed, error } = await supabase.auth.refreshSession();
+    if (error || !refreshed.session?.access_token) {
+      if (typeof window !== 'undefined') {
+        window.location.href = '/login';
+      }
+      throw new Error('Session expired. Please log in again.');
+    }
+
+    res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers: buildHeaders(refreshed.session.access_token),
+    });
+  }
 
   if (!res.ok) {
     const error = await res.json().catch(() => ({}));

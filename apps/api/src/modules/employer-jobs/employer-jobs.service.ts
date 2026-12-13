@@ -4,20 +4,24 @@ import {
   HttpException,
   Injectable,
   InternalServerErrorException,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SupabaseService } from '../../supabase/supabase.service';
 import type { CreateJobInput, UpdateJobInput } from './create-job.dto';
+import { NotificationsService } from '../notifications/notifications.service';
 
 const OWNER_FIELDS =
   'id,source_key,external_id,source_url,title,company_name,location,description_excerpt,description,work_mode,employment_type,seniority,categories,status,published_at,apply_url,job_type,employer_id,contact_email,is_active,last_seen_at,created_at,updated_at';
 
 @Injectable()
 export class EmployerJobsService {
+  private readonly logger = new Logger(EmployerJobsService.name);
   constructor(
     private readonly supabase: SupabaseService,
     private readonly config: ConfigService,
+    private readonly notifications?: NotificationsService,
   ) {}
 
   private client() {
@@ -65,6 +69,31 @@ export class EmployerJobsService {
       throw new InternalServerErrorException(
         'Job was created but could not be loaded',
       );
+
+    if (this.notifications) {
+      try {
+        const { data: admins, error: adminsError } = await this.client()
+          .from('profiles')
+          .select('id')
+          .eq('is_admin', true);
+        if (adminsError) throw new Error(adminsError.message);
+        await Promise.all(
+          (admins ?? []).map((admin) =>
+            this.notifications!.create({
+              userId: admin.id,
+              type: 'system_alert',
+              title: 'New employer job posted',
+              message: `${String(data.title ?? 'A new job')} was posted by an employer.`,
+              link: '/admin',
+            }),
+          ),
+        );
+      } catch (notificationError) {
+        this.logger.warn(
+          `Could not notify admins about new job ${String(data.id)}: ${notificationError instanceof Error ? notificationError.message : String(notificationError)}`,
+        );
+      }
+    }
     return data;
   }
 

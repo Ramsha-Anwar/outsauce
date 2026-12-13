@@ -48,6 +48,7 @@ export const parsedCvSchema = z.object({
     .default([]),
   contact: z
     .object({
+      name: nullableText(300),
       email: z
         .string()
         .trim()
@@ -59,7 +60,7 @@ export const parsedCvSchema = z.object({
       phone: nullableText(100),
       linkedin: nullableText(500),
     })
-    .default({ email: null, phone: null, linkedin: null }),
+    .default({ name: null, email: null, phone: null, linkedin: null }),
   summary: nullableText(5000),
 });
 
@@ -89,6 +90,7 @@ Use this exact format:
     }
   ],
   "contact": {
+    "name": "Candidate Name",
     "email": "user@example.com",
     "phone": "+92-xxx-xxxxxxx",
     "linkedin": "https://linkedin.com/in/username"

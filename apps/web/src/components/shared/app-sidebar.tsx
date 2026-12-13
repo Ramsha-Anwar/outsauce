@@ -36,7 +36,6 @@ const candidateNavItems = [
   { href: '/opportunities', label: 'Find Jobs', icon: Search },
   { href: '/dashboard/saved', label: 'Saved Jobs', icon: Briefcase },
   { href: '/notifications', label: 'Notifications', icon: Bell },
-  { href: '/settings/profile', label: 'Profile', icon: UserRound },
 ];
 
 const employerNavItems = [
@@ -46,7 +45,10 @@ const employerNavItems = [
   { href: '/notifications', label: 'Notifications', icon: Bell },
 ];
 
-const bottomItems = [{ href: '/settings', label: 'Settings', icon: Settings }];
+const bottomItems = [
+  { href: '/profile', label: 'Profile', icon: UserRound },
+  { href: '/settings', label: 'Settings', icon: Settings },
+];
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -75,18 +77,24 @@ export function AppSidebar() {
     const user = session?.user;
     if (!user) return;
 
-    const [profileRes, countRes] = await Promise.all([
-      supabase.from('profiles').select('is_admin, user_type').eq('id', user.id).single(),
-      apiClient<{ count: number }>('/api/notifications/unread-count').catch(() => ({ count: 0 }))
+    const [profile, countRes] = await Promise.all([
+      apiClient<{ is_admin?: boolean; user_type?: string }>('/api/auth/profile').catch(() => null),
+      apiClient<{ count: number }>('/api/notifications/unread-count').catch(() => ({ count: 0 })),
     ]);
 
-    if (profileRes.data?.is_admin) setIsAdmin(true);
-    setUserType(profileRes.data?.user_type === 'employer' ? 'employer' : 'job_seeker');
+    setIsAdmin(profile?.is_admin === true);
+    setUserType(profile?.user_type === 'employer' ? 'employer' : 'job_seeker');
     setUnreadCount(countRes.count);
   }, []);
 
   useEffect(() => {
-    fetchUnread();
+    void fetchUnread();
+    const poll = window.setInterval(() => {
+      void fetchUnread();
+    }, 60_000);
+    const handleProfileUpdated = () => void fetchUnread();
+    window.addEventListener('profile-updated', handleProfileUpdated);
+
     let cancelled = false;
     let cleanup: (() => void) | null = null;
     (async () => {
@@ -106,6 +114,8 @@ export function AppSidebar() {
     })();
     return () => {
       cancelled = true;
+      window.clearInterval(poll);
+      window.removeEventListener('profile-updated', handleProfileUpdated);
       if (cleanup) cleanup();
     };
   }, [fetchUnread]);
@@ -135,7 +145,7 @@ export function AppSidebar() {
                     <SidebarMenuButton
                       render={<Link href={item.href} />}
                       isActive={isActive}
-                      tooltip={item.label}
+                      aria-label={item.label}
                       className={isActive ? "bg-gradient-to-r from-brand-red/10 to-transparent text-brand-red font-medium relative overflow-hidden before:absolute before:left-0 before:top-0 before:h-full before:w-1 before:bg-brand-red" : "text-text-muted transition-colors hover:text-text-main"}
                     >
                       <item.icon className={isActive ? "text-brand-red" : ""} />
@@ -158,13 +168,13 @@ export function AppSidebar() {
         <SidebarSeparator />
         <SidebarMenu>
           {bottomItems.map((item) => {
-            const isActive = pathname === item.href;
+            const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
             return (
               <SidebarMenuItem key={item.href}>
                 <SidebarMenuButton
                   render={<Link href={item.href} />}
                   isActive={isActive}
-                  tooltip={item.label}
+                aria-label={item.label}
                   className={isActive ? "bg-gradient-to-r from-brand-red/10 to-transparent text-brand-red font-medium relative overflow-hidden before:absolute before:left-0 before:top-0 before:h-full before:w-1 before:bg-brand-red" : "text-text-muted transition-colors hover:text-text-main"}
                 >
                   <item.icon className={isActive ? "text-brand-red" : ""} />
@@ -177,7 +187,7 @@ export function AppSidebar() {
             <SidebarMenuItem>
               <SidebarMenuButton
                 render={<Link href="/admin" />}
-                tooltip="Admin Panel"
+                aria-label="Admin Panel"
                 className="text-text-muted transition-colors hover:text-brand-red hover:bg-brand-red/10"
               >
                 <Shield className="text-brand-red" />
@@ -186,7 +196,7 @@ export function AppSidebar() {
             </SidebarMenuItem>
           )}
           <SidebarMenuItem>
-            <SidebarMenuButton onClick={handleSignOut} tooltip="Sign out">
+            <SidebarMenuButton onClick={handleSignOut} aria-label="Sign out">
               <LogOut />
               <span>Sign out</span>
             </SidebarMenuButton>

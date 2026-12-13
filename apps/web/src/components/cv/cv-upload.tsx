@@ -94,7 +94,7 @@ export function CvUpload({ onParsed }: { onParsed: (data: ParsedCvData) => void 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {uploadId && <p className="text-sm text-emerald-600">Upload complete. Your CV is ready to parse.</p>}
       <CvParseButton uploadId={uploadId} onParsed={onParsed} />
-      {filename && !uploading && <Button variant="ghost" size="sm" onClick={() => { setFilename(''); setFileSize(0); setUploadId(null); setProgress(0); }}>Choose another file</Button>}
+      {filename && !uploading && <Button type="button" variant="ghost" size="sm" onClick={() => { setFilename(''); setFileSize(0); setUploadId(null); setProgress(0); }}>Choose another file</Button>}
     </div>
   );
 }

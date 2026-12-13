@@ -7,7 +7,6 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { apiClient } from '@/lib/api-client';
-import { createClient } from '@/lib/supabase/client';
 import { toast } from 'sonner';
 import type { ParsedCvData } from '@/components/cv/cv-types';
 
@@ -21,18 +20,12 @@ export function ProfileAutoFill({ data, onSkip, onSaved }: { data: ParsedCvData;
     setSaving(true);
     setError('');
     try {
-      // The authenticated profile API persists the supported skills field.
-      await apiClient('/api/auth/profile', { method: 'PATCH', body: JSON.stringify({ skills: form.skills }) });
-      // CV fields use the user's Supabase session and profiles RLS, scoped to their own row.
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Please sign in again before saving your profile.');
-      const { error: updateError } = await supabase.from('profiles').update({
+      await apiClient('/api/auth/profile', { method: 'PATCH', body: JSON.stringify({
+        skills: form.skills,
         extracted_skills: form.skills,
         extracted_experience: form.experience,
         extracted_education: form.education,
-      }).eq('id', user.id);
-      if (updateError) throw new Error(updateError.message);
+      }) });
       toast.success('Profile details saved.');
       onSaved();
     } catch (err) {

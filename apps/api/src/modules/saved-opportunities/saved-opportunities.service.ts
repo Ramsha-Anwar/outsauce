@@ -2,13 +2,19 @@ import {
   ForbiddenException,
   Injectable,
   InternalServerErrorException,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { SupabaseService } from '../../supabase/supabase.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 @Injectable()
 export class SavedOpportunitiesService {
-  constructor(private readonly supabase: SupabaseService) {}
+  private readonly logger = new Logger(SavedOpportunitiesService.name);
+  constructor(
+    private readonly supabase: SupabaseService,
+    private readonly notifications?: NotificationsService,
+  ) {}
   private client() {
     return this.supabase.getAdminClient();
   }
@@ -41,6 +47,22 @@ export class SavedOpportunitiesService {
       .maybeSingle();
     if (error)
       throw new InternalServerErrorException('Could not save opportunity');
+    if (inserted && this.notifications) {
+      try {
+        await this.notifications.create({
+          userId,
+          type: 'system_alert',
+          title: 'Job saved',
+          message: 'You saved a job.',
+          link: '/dashboard/saved',
+        });
+      } catch (notificationError) {
+        // Saving the job should still succeed if notification delivery fails.
+        this.logger.warn(
+          `Could not notify ${userId} about a saved job: ${notificationError instanceof Error ? notificationError.message : String(notificationError)}`,
+        );
+      }
+    }
     return { created: Boolean(inserted) };
   }
 

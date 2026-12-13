@@ -1,8 +1,10 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   UseGuards,
@@ -46,8 +48,27 @@ export class NotificationsController {
   }
 
   @Patch(':id/mark-read')
-  markAsRead(@CurrentUser() user: User, @Param('id') id: string) {
+  markAsRead(
+    @CurrentUser() user: User,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
     return this.notificationsService.markAsRead(user.id, id);
+  }
+
+  @Patch(':id/mark-unread')
+  markAsUnread(
+    @CurrentUser() user: User,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.notificationsService.markAsUnread(user.id, id);
+  }
+
+  @Delete(':id')
+  deleteNotification(
+    @CurrentUser() user: User,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.notificationsService.deleteNotification(user.id, id);
   }
 
   @Post()
