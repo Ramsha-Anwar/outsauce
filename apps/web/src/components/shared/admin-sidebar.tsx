@@ -6,10 +6,9 @@ import { createClient } from '@/lib/supabase/client';
 import {
   LayoutDashboard,
   Users,
-  CreditCard,
-  Activity,
-  Cpu,
   BarChart3,
+  BriefcaseBusiness,
+  Settings,
   LogOut,
   ArrowLeft,
 } from 'lucide-react';
@@ -29,12 +28,11 @@ import {
 } from '@/components/ui/sidebar';
 
 const navItems = [
-  { href: '/admin', label: 'Platform Analytics', icon: LayoutDashboard },
+  { href: '/admin', label: 'Overview', icon: LayoutDashboard },
   { href: '/admin/users', label: 'User Management', icon: Users },
-  { href: '/admin/billing', label: 'Billing Overview', icon: CreditCard },
-  { href: '/admin/hunts', label: 'Hunting Health', icon: Activity },
-  { href: '/admin/ai', label: 'AI Usage & Costs', icon: Cpu },
-  { href: '/admin/quality', label: 'Data Quality', icon: BarChart3 },
+  { href: '/admin/jobs', label: 'Job Management', icon: BriefcaseBusiness },
+  { href: '/admin/quality', label: 'AI Quality Check', icon: BarChart3 },
+  { href: '/admin/settings', label: 'Platform Settings', icon: Settings },
 ];
 
 export function AdminSidebar() {

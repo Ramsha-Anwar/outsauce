@@ -1,9 +1,9 @@
 # Outsauce — Source Register
 
-**Last updated:** 2026-11-26  
-**Budget constraint:** $0 out-of-pocket. Every source listed here is verified to have no API key requirement, no paid tier, and no chargeable overage at the documented access pattern.
+**Last reviewed:** 2026-11-26 (historical; recheck before deployment)
+**Scope:** This file records access research, not a guarantee that each current adapter is approved for production use or remains free under current provider terms.
 
-This register records the approved opportunity sources for the refactor. A source may be implemented only after a GO decision is recorded here. See `PROJECT_REFACTOR_EXECUTION_PLAN.md` (PR-06) and `PROJECT_REFACTOR_FIX_PLAN.md` (B1, B2, B3).
+This register records source-access research and implementation notes. The adapters currently in code are listed in `PROJECT_KNOWLEDGE.md`; this document is not a substitute for rechecking current source terms, rate limits, or permissions before deployment.
 
 ---
 
@@ -73,29 +73,31 @@ This register records the approved opportunity sources for the refactor. A sourc
 
 ---
 
-## BACKUP SOURCES (not approved yet, listed for future consideration)
+## Other adapters present in code
+
+These adapters are implemented, but this register does not contain the same documented GO review for them as for Himalayas and SkillzDunya. Recheck provider terms, limits, attribution, and retention before enabling them in a deployed sync.
 
 The following sources were reviewed but are not part of the initial PR-06 slice:
 
-| Source | Reason not selected now | When to consider |
+| Source | Register status |
 |---|---|---|
-| Remotive (`remotive.com/api/remote-jobs`) | Maintenance pace unclear; requests "few per day" | If Himalayas unavailable for a given category |
-| Jobicy (`jobicy.com/api/v2/remote-jobs`) | Secondary; same category coverage as Himalayas | If Himalayas needs a second opinion in evaluation |
-| Arbeitnow (`arbeitnow.com/api/job-board-api`) | Europe-focused | If the FYP expands to EU-based job seekers |
-| Get on Board (`getonbrd.com/api/v0/...`) | LatAm-focused | If expanding to a LatAm segment |
+| Remotive (`remotive.com/api/remote-jobs`) | Implemented; verify current access terms and request limits |
+| Jobicy (`jobicy.com/api/v2/remote-jobs`) | Implemented; verify current access terms and request limits |
+| RemoteOK | Implemented; verify current access terms, attribution, and request limits |
+| Arbeitnow (`arbeitnow.com/api/job-board-api`) | Implemented; verify current access terms and request limits |
 
 ---
 
-## PR-06 implementation order
+## Historical implementation notes
 
 1. **Himalayas adapter** (primary, tech)
 2. **SkillzDunya adapter** (Pakistan, second)
 3. **Shared `OpportunitySourceAdapter` interface** — one implementation per source, identical normalization step after each
 4. **Dedup key:** `(source_key, external_id)` primary; canonical URL hash fallback
-5. **No scheduler in PR-06** — durable scheduled sync is PR-07. PR-06 is on-demand per hunt only.
+5. Initial PR-06 sync was on-demand. Later project notes report scheduled sync through n8n; verify the deployed workflow before relying on it.
 
 ---
 
 ## Attestation
 
-The adapter authors verify each request above against the live API before PR-06 merge. If a source's terms or rate limits change, this document must be updated and the PR re-reviewed before the adapter continues to run.
+The endpoint, terms, rate limit, attribution, and retention details above were recorded in November 2026 and may have changed. Verify them with each provider before production use.

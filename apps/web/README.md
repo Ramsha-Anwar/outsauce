@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# OutSauce Web App
 
-## Getting Started
+Next.js 16 / React 19 frontend for job seekers, employers, and admins. The app uses the Supabase SSR/browser clients for Auth and Realtime and calls the NestJS API through `src/lib/api-client.ts`.
 
-First, run the development server:
+## Run locally
+
+From the repository root:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+pnpm dev:web
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Or from this directory:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+pnpm dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The default local URL is `http://localhost:3000`. Start the API separately with `pnpm dev:api` from the root.
 
-## Learn More
+## Environment
 
-To learn more about Next.js, take a look at the following resources:
+Create `.env.local` in this app (or use the root `.env.example` as a reference):
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```dotenv
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<local-anon-key>
+NEXT_PUBLIC_API_URL=http://localhost:3001
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The web client adds `/api/...` to `NEXT_PUBLIC_API_URL`. Only public Supabase URL/anon key and public browser config belong in `NEXT_PUBLIC_` variables; never add the service-role key here.
 
-## Deploy on Vercel
+## Main structure
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```text
+src/app/                  App Router routes
+  (dashboard)/            Authenticated seeker/employer app routes
+  admin/                  Admin-only routes and layout
+  onboarding/             Role-specific onboarding
+src/components/           Dashboard, profile, CV, employer, and shared UI
+src/lib/api-client.ts     Authenticated NestJS API client
+src/lib/supabase/         Browser/server clients and middleware helpers
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Key routes include `/opportunities`, `/dashboard`, `/employer/my-jobs`, `/employer/search`, `/employer/post-job`, `/profile`, `/notifications`, and `/admin`.
+
+## Scripts
+
+| Command | Purpose |
+| --- | --- |
+| `pnpm dev` | Next.js development server. |
+| `pnpm build` | Production build. |
+| `pnpm start` | Serve the production build. |
+| `pnpm lint` | Run ESLint. |
+
+From the monorepo root, use `pnpm --filter @outsauce/web <script>` or `pnpm build:web`.
+
+## Deployment
+
+See [../../docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md) for Vercel configuration and the web Docker alternative.

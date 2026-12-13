@@ -1,193 +1,111 @@
-﻿# Outsauce — AI-Powered Two-Sided Marketplace
+# OutSauce — AI-Powered Job Marketplace
 
-[![Next.js 16](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org/)
-[![NestJS 11](https://img.shields.io/badge/NestJS-11-E0234E?logo=nestjs)](https://nestjs.com/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript)](https://www.typescriptlang.org/)
-[![Supabase](https://img.shields.io/badge/Supabase-Postgres-3FCF8E?logo=supabase)](https://supabase.com/)
-[![pnpm](https://img.shields.io/badge/pnpm-10-F69220?logo=pnpm)](https://pnpm.io/)
+OutSauce is a two-sided job marketplace for candidates and employers. It combines six external job feeds, employer-posted listings, discoverable candidate profiles, notifications, and profile-aware ranking in one application.
 
-Outsauce is a two-sided marketplace that helps job seekers discover relevant opportunities and helps employers find candidates whose profiles fit their roles. It combines searchable job listings, profile and CV tools, saved jobs, employer job posts, and AI-assisted relevance ranking.
+## Features
 
-## Overview
-
-Job seekers often spend time sorting through roles that do not fit their skills. Employers face the reverse problem: identifying relevant candidates across a large set of profiles. Outsauce brings both journeys into one marketplace and uses profile, skill, and job information to make search more focused.
-
-The project is designed to run on free-tier services and targets a **$0 infrastructure cost** for development and modest usage. Actual availability and cost depend on the selected Supabase plan, AI provider, model, quotas, and deployment configuration; free-tier terms can change.
-
-## Core Features
-
-### For Job Seekers
-
-- Browse opportunities ranked against profile skills and experience, with match scores and reasons.
-- Upload a PDF CV, review AI-extracted profile details, and use them to fill profile fields.
-- Save opportunities and return to them later.
-- Manage profile visibility and choose whether the profile is discoverable by employers.
-
-### For Employers
-
-- Create and manage direct job posts.
-- Search discoverable candidate profiles by keywords, role, skills, and location.
-- Review AI-assisted candidate match scores and factual match reasons.
-
-### Job Data Integrity
-
-Outsauce normalizes opportunities from six job sources: **Himalayas, SkillzDunya, Remotive, Jobicy, RemoteOK, and Arbeitnow**. Listings retain source and source URL provenance in the opportunity record so users can identify the origin of a listing and visit its original page when available.
-
-## Architecture
-
-```text
-Job seeker / Employer
-          |
-          v
-Next.js 16 frontend (apps/web)
-          |
-          | authenticated requests
-          v
-NestJS 11 API (apps/api)
-     |                 |
-     |                 +--> Job source adapters
-     |                      Himalayas, SkillzDunya, Remotive,
-     |                      Jobicy, RemoteOK, Arbeitnow
-     |
-     +--> Supabase
-     |      PostgreSQL, Auth, Storage, row-level security
-     |
-     +--> AI provider APIs (when configured)
-            Groq, Gemini, OpenRouter
-            Ranking, candidate matching, CV parsing
-```
-
-The frontend uses Supabase Auth for sessions and calls the NestJS API for marketplace features. The API reads and writes marketplace data in Supabase and calls configured AI providers for supported ranking and CV parsing flows.
-
-## AI and Evaluation
-
-Outsauce uses a hybrid ranking approach. A deterministic rule-based ranker supplies a baseline; LLM-assisted ranking can refine relevant results when an AI provider is available. If AI ranking is unavailable or a response cannot be used, baseline ranking keeps the opportunity feed available. Employer candidate search also has a rule-based fallback.
-
-The ranking evaluation uses a manually labeled **500-job dataset** and reports **Precision@10**, **NDCG@10**, and **Spearman rank correlation**. This README does not claim a winning result or guarantee that rankings will generalize beyond the evaluated data.
-
-## Tech Stack
-
-| Area | Technologies |
+| Audience | Capabilities |
 | --- | --- |
-| Monorepo and task runner | pnpm workspaces, Turborepo |
-| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4, shadcn-style UI components, Framer Motion |
-| Backend | NestJS 11, TypeScript, Zod |
-| Database and identity | Supabase PostgreSQL, Supabase Auth, Supabase Storage, row-level security |
-| AI providers | Groq, Google Gemini, OpenRouter; provider/model availability depends on configuration |
-| Job data | Himalayas, SkillzDunya, Remotive, Jobicy, RemoteOK, Arbeitnow adapters |
-| API testing | Jest, ts-jest, Supertest |
-| Ranking evaluation | TypeScript evaluation scripts for rule-based and AI ranking metrics |
+| **Job seekers** | Role-based onboarding and profile management, PDF CV parsing, ranked job discovery, sync from six external sources, saved jobs, and notifications. |
+| **Employers** | Company profiles, job posting by manual description or PDF text extraction, job management, candidate search by skills/keywords/location, candidate details, and shortlists with notifications. |
+| **Admins** | User management, moderation of external and employer-posted jobs, source and sync-limit settings, marketplace overview, and AI quality checks. |
 
-## Repository Layout
+The external job sources are Himalayas, SkillzDunya, Remotive, Jobicy, RemoteOK, and Arbeitnow. Source toggles and maximum items per sync are stored in Supabase and enforced by the API.
+
+## Tech stack
+
+| Area | Technology |
+| --- | --- |
+| Monorepo | pnpm workspaces, Turborepo, TypeScript |
+| Web | Next.js 16, React 19, Tailwind CSS 4, Lucide, Framer Motion |
+| API | NestJS 11, REST, Zod validation |
+| Database and identity | Supabase PostgreSQL, Auth, Storage, RLS, Realtime |
+| AI | Google Gemini and OpenRouter provider fallback; deterministic rules remain available |
+| Runtime/deployment | Docker, Vercel (web), AWS (API deployment target) |
+
+## Live URLs
+
+| Service | URL |
+| --- | --- |
+| Web app (Vercel) | `https://<your-vercel-project>.vercel.app` |
+| API (AWS) | `https://<your-api-domain>` |
+| API health | `https://<your-api-domain>/api/health` |
+
+Replace these placeholders with the deployed project’s actual domains.
+
+## Repository layout
 
 ```text
-apps/
-  web/                 Next.js frontend
-  api/                 NestJS API
-packages/
-  shared/              Shared TypeScript types and utilities
-eval/                  Ranking evaluation data and scripts
-supabase/
-  migrations/          Database migrations
-  config.toml          Local Supabase configuration
-scripts/               Repository utilities
+apps/web/                 Next.js app and UI
+apps/api/                 NestJS API and integrations
+packages/shared/          Shared types and schemas
+supabase/migrations/      Ordered database migrations
+docs/                     Architecture, deployment, and product notes
+eval/                     Ranking evaluation fixtures and scripts
+scripts/                  Migration and repository utilities
 ```
 
-## Getting Started
+## Local development
 
 ### Prerequisites
 
-- Node.js **22** (see `.nvmrc`).
-- pnpm **10.29.3** (declared in the root `package.json`; Corepack is recommended).
-- Supabase CLI and Docker, if running the local Supabase stack.
-- API keys for AI features you want to enable. AI provider keys are optional for development; rule-based opportunity ranking remains available without them.
-
-Enable Corepack and install dependencies from the repository root:
+- Node.js 22 (`.nvmrc`)
+- pnpm 10.29.3 (Corepack is recommended)
+- Docker and Supabase CLI for the local database/auth stack
 
 ```bash
 corepack enable
 pnpm install
-```
-
-### Start Local Supabase
-
-From the repository root:
-
-```bash
 supabase start
 supabase db reset
 ```
 
-`supabase db reset` applies the repository migrations and seed data to the local database. The local Supabase API is typically available at `http://127.0.0.1:54321` and PostgreSQL at `127.0.0.1:54322`. Use `supabase status` to view the local anon and service-role keys.
+Create `apps/web/.env.local` and `apps/api/.env` (or use the root `.env.example` as a reference). At minimum, configure the Supabase URL and keys for both apps, plus `NEXT_PUBLIC_API_URL` for the web app. Keep service-role and AI provider keys on the API side only.
 
-You can instead use a hosted Supabase project. Apply the SQL migrations in `supabase/migrations/` to that project before starting the app.
-
-### Environment Variables
-
-Create `apps/web/.env.local` for the frontend:
-
-```dotenv
-NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
-NEXT_PUBLIC_API_URL=http://localhost:3001
-```
-
-Create `apps/api/.env` for the API:
-
-```dotenv
-SUPABASE_URL=http://127.0.0.1:54321
-SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
-API_PORT=3001
-
-# Optional AI provider keys
-GROQ_API_KEY=
-GEMINI_API_KEY=
-OPENROUTER_API_KEY=
-
-# Optional model overrides
-GROQ_MODEL=
-GEMINI_MODEL=
-OPENROUTER_MODEL=
-```
-
-Never commit real credentials. Keep service-role and provider keys on the API side; only the Supabase URL and anon key belong in frontend-exposed `NEXT_PUBLIC_` variables.
-
-### Run the Applications
-
-With environment files in place, start the web app and API together from the repository root:
+Run both apps from the repository root:
 
 ```bash
 pnpm dev
 ```
 
-Or start one app at a time:
+Or run them separately:
 
 ```bash
-pnpm dev:web
-pnpm dev:api
+pnpm dev:web   # http://localhost:3000
+pnpm dev:api   # http://localhost:3001; API prefix: /api
 ```
 
-The web app runs on `http://localhost:3000`; the API runs on `http://localhost:3001` by default.
+To apply migrations to a hosted Supabase database, set `DATABASE_URL` and run `pnpm migrate`. See [MIGRATIONS.md](MIGRATIONS.md).
 
-## Testing
+## Environment variables
 
-The API package provides Jest unit tests and Jest/Supertest end-to-end tests. Run these from `apps/api`:
+The repository’s [`.env.example`](.env.example) is the complete variable-name reference. Values are intentionally blank or local placeholders.
 
-```bash
-cd apps/api
-pnpm test
-pnpm test:e2e
-```
+| Variable | Used by | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Web | Supabase project URL (browser-visible). |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Web | Supabase anon/publishable key (browser-visible). |
+| `NEXT_PUBLIC_API_URL` | Web | API origin, without the `/api` suffix (for example, `http://localhost:3001`). |
+| `SUPABASE_URL` | API | Supabase project URL. |
+| `SUPABASE_SERVICE_ROLE_KEY` | API | Server-only privileged database operations; never expose to the browser. |
+| `API_PORT`, `CORS_ORIGIN`, `NODE_ENV` | API | Listen port, allowed web origins, and runtime mode. `CORS_ORIGIN` is consumed by the API but is not currently listed in `.env.example`. |
+| `GEMINI_API_KEY`, `GEMINI_MODEL`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | API | Optional AI ranking/CV provider configuration. `GROQ_API_KEY` is also recognized by the AI service but is not in the current template. |
+| `N8N_WEBHOOK_URL`, `N8N_WEBHOOK_SECRET`, `N8N_SYNC_SECRET` | API / automation | Webhook/scheduled sync integration. `N8N_SYNC_SECRET` is consumed by the API but is not currently listed in `.env.example`. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | API/Auth | Google OAuth credentials, if OAuth is enabled. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_ADMIN_EMAIL` | API | Email transport configuration for email-related integrations. |
 
-Equivalent commands from the repository root are:
+Optional provider, SMTP, OAuth, and n8n values are only needed when those integrations are enabled. See [apps/web/README.md](apps/web/README.md) and [apps/api/README.md](apps/api/README.md) for app-specific setup.
 
-```bash
-pnpm --filter @outsauce/api test
-pnpm --filter @outsauce/api test:e2e
-```
+## Ranking and evaluation
 
-## Credits and Attribution
+Opportunity scores use a deterministic rule-based baseline. The API can rerank a bounded set of up to 20 jobs with Gemini/OpenRouter; provider failures, cooldown, or unavailable credentials leave the baseline scores in place. The evaluation assets and metric code live under `eval/`; see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the flow.
 
-- Job listing integrations normalize data from Himalayas, SkillzDunya, Remotive, Jobicy, RemoteOK, and Arbeitnow. Original source attribution is retained with opportunity records where provided by the source adapter.
-- AI-assisted ranking and CV parsing can use Groq, Google Gemini, and OpenRouter, depending on configured keys and models. Provider data policies, free quotas, and availability vary; consult the applicable provider terms before enabling a model in production.
-- The ranking evaluation uses manually labeled relevance data and the Precision@10, NDCG@10, and Spearman metrics described in `eval/`.
+## Documentation
+
+- [Project knowledge and module map](PROJECT_KNOWLEDGE.md)
+- [Migration history and commands](MIGRATIONS.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Deployment](docs/DEPLOYMENT.md)
+- [Frontend guide](apps/web/README.md)
+- [Backend guide](apps/api/README.md)
+- Existing design notes: `docs/`

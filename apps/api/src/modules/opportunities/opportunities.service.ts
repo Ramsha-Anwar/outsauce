@@ -186,6 +186,17 @@ export class OpportunitiesService {
     criteria: SearchCriteria,
     userId?: string,
   ): Promise<SyncResponse> {
+    const settings = await this.repository.getPlatformSettings();
+    if (settings.enabledSources[sourceKey] === false) {
+      return {
+        sourceKey,
+        itemsFetched: 0,
+        itemsInserted: 0,
+        itemsUpdated: 0,
+        fetchedAt: new Date().toISOString(),
+        sourceError: { code: 'source_disabled', message: `The ${sourceKey} source is disabled by platform settings.` },
+      };
+    }
     const adapter = this.adapters.get(sourceKey);
     if (!adapter) {
       throw new BadRequestException(
@@ -218,7 +229,7 @@ export class OpportunitiesService {
     }
 
     const originalCount = result.page.items.length;
-    let limitedItems = result.page.items.slice(0, 20);
+    let limitedItems = result.page.items.slice(0, settings.maxJobsPerSync);
     let ruleScores: ReturnType<RuleBasedRankerService['score']>[] = [];
     if (userId && limitedItems.length) {
       const profile = await this.repository.getUserProfile(userId);

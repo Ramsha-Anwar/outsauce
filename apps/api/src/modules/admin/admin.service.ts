@@ -1,5 +1,6 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { SupabaseService } from '../../supabase/supabase.service';
+import { DEFAULT_PLATFORM_SETTINGS, normalizePlatformSettings, type PlatformSettings } from './platform-settings';
 
 @Injectable()
 export class AdminService {
@@ -12,23 +13,64 @@ export class AdminService {
   async getPlatformAnalytics() {
     const [
       { count: usersCount },
-      { count: leadsCount },
-      { count: scrapesCount },
+      { count: jobsCount },
+      { count: applicationsCount },
     ] = await Promise.all([
       this.supabase
         .from('profiles')
         .select('*', { count: 'exact', head: true }),
-      this.supabase.from('leads').select('*', { count: 'exact', head: true }),
-      this.supabase
-        .from('scrape_jobs')
-        .select('*', { count: 'exact', head: true }),
+      this.supabase.from('opportunities').select('*', { count: 'exact', head: true }),
+      this.supabase.from('applications').select('*', { count: 'exact', head: true }),
     ]);
 
     return {
       totalUsers: usersCount || 0,
-      totalLeadsSaved: leadsCount || 0,
-      totalScrapesRun: scrapesCount || 0,
+      totalJobs: jobsCount || 0,
+      totalApplications: applicationsCount || 0,
     };
+  }
+
+  async getJobs(source?: string) {
+    let query = this.supabase
+      .from('opportunities')
+      .select('id,title,company_name,source_key,job_type,status,is_active,location,published_at,created_at')
+      .order('created_at', { ascending: false })
+      .limit(500);
+    if (source === 'employer') query = query.eq('job_type', 'employer_posted');
+    if (source === 'external') query = query.eq('job_type', 'external');
+    const { data, error } = await query;
+    if (error) throw new InternalServerErrorException(error.message);
+    return data ?? [];
+  }
+
+  async deleteJob(jobId: string) {
+    const { data, error } = await this.supabase
+      .from('opportunities')
+      .delete()
+      .eq('id', jobId)
+      .select('id')
+      .maybeSingle();
+    if (error) throw new InternalServerErrorException(error.message);
+    return { deleted: Boolean(data) };
+  }
+
+  async getPlatformSettings(): Promise<PlatformSettings> {
+    const { data, error } = await this.supabase
+      .from('admin_platform_settings')
+      .select('settings')
+      .eq('id', 'global')
+      .maybeSingle();
+    if (error) throw new InternalServerErrorException(error.message);
+    return normalizePlatformSettings(data?.settings ?? DEFAULT_PLATFORM_SETTINGS);
+  }
+
+  async updatePlatformSettings(input: Partial<PlatformSettings>) {
+    const settings = normalizePlatformSettings(input);
+    const { error } = await this.supabase
+      .from('admin_platform_settings')
+      .upsert({ id: 'global', settings, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+    if (error) throw new InternalServerErrorException(error.message);
+    return settings;
   }
 
   async getUsers() {
@@ -53,79 +95,6 @@ export class AdminService {
       ...user,
       plan: user.subscriptions?.[0]?.plan || 'free',
     }));
-  }
-
-  async getBillingOverview() {
-    const { data, error } = await this.supabase
-      .from('subscriptions')
-      .select('plan');
-
-    if (error) throw new InternalServerErrorException(error.message);
-
-    const distribution = {
-      free: 0,
-      starter: 0,
-      pro: 0,
-      enterprise: 0,
-    };
-
-    let estimatedMrr = 0;
-    const PLAN_PRICES = { starter: 19, pro: 49, enterprise: 99 };
-
-    data.forEach((sub) => {
-      const tier = sub.plan as keyof typeof distribution;
-      if (distribution[tier] !== undefined) {
-        distribution[tier]++;
-      }
-
-      const priceKey = sub.plan as keyof typeof PLAN_PRICES;
-      if (PLAN_PRICES[priceKey]) {
-        estimatedMrr += PLAN_PRICES[priceKey];
-      }
-    });
-
-    return { estimatedMrr, distribution };
-  }
-
-  async getScrapingHealth() {
-    const { data, error } = await this.supabase
-      .from('scrape_jobs')
-      .select('status, sources, created_at');
-
-    if (error) throw new InternalServerErrorException(error.message);
-
-    const stats = {
-      total: data.length,
-      completed: 0,
-      failed: 0,
-      running: 0,
-    };
-
-    data.forEach((job) => {
-      if (job.status === 'completed') stats.completed++;
-      if (job.status === 'failed') stats.failed++;
-      if (job.status === 'running') stats.running++;
-    });
-
-    return stats;
-  }
-
-  async getAiUsage() {
-    const { data, error } = await this.supabase
-      .from('ai_generations')
-      .select('tool_type, created_at');
-
-    if (error) throw new InternalServerErrorException(error.message);
-
-    const byTool: Record<string, number> = {};
-    data.forEach((gen) => {
-      byTool[gen.tool_type] = (byTool[gen.tool_type] || 0) + 1;
-    });
-
-    return {
-      totalGenerations: data.length,
-      byTool,
-    };
   }
 
   async createUser(email: string, fullName: string, password?: string) {

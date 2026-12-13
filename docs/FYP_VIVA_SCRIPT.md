@@ -1,11 +1,11 @@
 # Outsauce FYP Viva and Demonstration Script
 
 **Project:** Outsauce — Two-Sided AI Marketplace  
-**Status:** Implementation summary as of 2 December 2026. The manual Supabase Cloud end-to-end demonstration remains to be completed.
+**Updated:** 14 December 2026. This guide reflects the current repository features. It does not certify that cloud services or production deployment have been verified; confirm those separately before a live presentation.
 
 ## 1. Project pitch
 
-Outsauce brings job seekers and employers into one marketplace. For job seekers, it aggregates opportunities from six job sources, combines them with direct employer posts, and ranks the resulting feed against profile evidence. A seeker can review match reasons, upload a PDF CV for structured extraction, review the extracted profile details, and save opportunities. Employers can publish and manage jobs and search profiles whose owners have made them discoverable.
+Outsauce brings job seekers and employers into one marketplace, with an Admin panel for platform operations. For job seekers, it aggregates opportunities from six job sources, combines them with direct employer posts, and ranks the resulting feed against profile evidence. A seeker can review match reasons, upload a PDF CV for structured extraction, review the extracted profile details, and save opportunities. Employers can publish and manage jobs, search profiles whose owners have made them discoverable, and shortlist candidates. Admins can manage users and jobs, control source-sync settings, and review ranking quality metrics.
 
 The research contribution is a measured comparison between a transparent rule-based ranking baseline and AI-assisted ranking. In the current evaluation, AI achieved higher label agreement and Spearman rank correlation; the rule-based baseline achieved higher NDCG@10. The results support a hybrid design rather than a claim that AI wins every metric.
 
@@ -70,8 +70,9 @@ Use seeded/demo accounts and data approved for the presentation. Do not expose r
 4. **Unified feed:** Return to the seeker account and open `/opportunities`. Point out external source labels and the **Direct Post** badge, match score/reasons, and availability state.
 5. **Save a job:** Save an opportunity, open `/dashboard/saved`, and show that it remains in the saved list. If the item is inactive/closed, the UI labels it unavailable instead of hiding it.
 6. **Employer candidate search (optional):** Show search results and a candidate detail only with a discoverable test profile; confirm contact fields are hidden when the profile is not discoverable.
+7. **Admin tools:** Sign in with an admin test account. Show `/admin` overview, filter employer and external jobs in `/admin/jobs`, inspect `/admin/quality`, and review source toggles and sync limits in `/admin/settings`. Use a non-production environment for any settings changes or job deletion.
 
-Before presenting, complete the pending manual Supabase Cloud E2E checks for both roles, including ownership/privacy checks. If those checks are not complete, disclose that the walkthrough is a local or seeded-data demonstration.
+Before presenting, verify the target environment and run the seeker, employer, and admin flows with test accounts. Include cross-account access checks for private profile details and employer-owned jobs. If cloud checks are incomplete, say clearly that the walkthrough uses local or seeded data.
 
 ## 5. Questions and suggested answers
 
@@ -81,11 +82,11 @@ Opportunity ranking falls back to the rule-based score, so the feed can still re
 
 ### How do you prevent spam or unauthorized employer jobs?
 
-Job creation requires an authenticated employer role, requires a contact email or apply URL, validates content fields, and enforces a database-serialized limit of five posts per employer per UTC day. Employers can edit or soft-close only their own posts. This reduces abuse but is not a complete moderation system; broader Admin moderation and audit tools remain pending.
+Job creation requires an authenticated employer role, requires a contact email or apply URL, validates content fields, and enforces a database-serialized limit of five posts per employer per UTC day. Employers can edit or soft-close only their own posts. Admin job management exists in the repository; moderation and audit guarantees should be described only after checking the current API and deployed environment.
 
 ### How do you protect candidate and seeker data?
 
-The API authenticates users, uses role and ownership checks, and the relevant tables use RLS. Candidate search includes discoverable profiles; detail contact information is returned only when discoverability permits it. Public opportunity-list responses omit employer contact email. The pending cloud E2E checklist includes cross-account access tests.
+The API authenticates users and applies role and ownership checks. Candidate search is limited to discoverable profiles; detail contact information is returned only when discoverability permits it. Public opportunity-list responses omit employer contact email. Verify cross-account access behavior in the target environment before presenting it as tested.
 
 ### Why use AI if the rule-based system has higher NDCG@10?
 
@@ -97,17 +98,17 @@ The implementation is designed around configured provider free tiers and the pro
 
 ### Is the system continuously synchronized with job sources?
 
-No. The six adapters and on-demand synchronization are implemented, but durable scheduled synchronization through PR-07/n8n is pending. The system should be described as supporting source synchronization, not as continuously covering all listings.
+The repository contains six adapters and a `/api/opportunities/sync-all` endpoint protected by `N8N_SYNC_SECRET`. The actual live schedule and cloud deployment are unverified by this guide. Describe source coverage as bounded to those adapters, not as covering all listings.
 
 ### What remains before release?
 
-Manual Seeker and Employer E2E checks against Supabase Cloud, durable PR-07 synchronization, the full PR-09 Admin source-health/audit dashboard, the P1-12 dependency audit, and PR-12 release hardening remain on the progress tracker.
+Before release, verify the seeker, employer, and admin journeys against the intended Supabase environment; confirm the scheduled sync is running; review dependency and secret configuration; and test role, ownership, and privacy boundaries. This guide does not record those checks as complete.
 
 ## 6. Limitations to state clearly
 
 - The source set is bounded to six adapters; it does not cover every job board.
 - The ranking evaluation uses one manually labeled dataset/test split and has sparse-description limitations.
-- Scheduled durable synchronization and the full Admin operational dashboard are pending.
-- Manual E2E verification against Supabase Cloud is pending.
+- The actual n8n deployment/schedule and cloud end-to-end flows require current environment verification.
+- Cross-account authorization and privacy checks should be demonstrated before making security claims.
 - Semantic retrieval, user-facing RAG, and application tracking/feedback are not part of the currently documented completed scope.
 

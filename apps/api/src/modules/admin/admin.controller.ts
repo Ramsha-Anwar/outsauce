@@ -6,11 +6,13 @@ import {
   Delete,
   Body,
   Param,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { AdminService } from './admin.service';
 import { SupabaseAuthGuard } from '../../common/guards/supabase-auth.guard';
 import { AdminGuard } from '../../common/guards/admin.guard';
+import type { PlatformSettings } from './platform-settings';
 
 @Controller('admin')
 @UseGuards(SupabaseAuthGuard, AdminGuard)
@@ -20,6 +22,26 @@ export class AdminController {
   @Get('analytics')
   async getAnalytics() {
     return this.adminService.getPlatformAnalytics();
+  }
+
+  @Get('jobs')
+  getJobs(@Query('source') source?: string) {
+    return this.adminService.getJobs(source);
+  }
+
+  @Delete('jobs/:id')
+  deleteJob(@Param('id') id: string) {
+    return this.adminService.deleteJob(id);
+  }
+
+  @Get('settings')
+  getSettings() {
+    return this.adminService.getPlatformSettings();
+  }
+
+  @Post('settings')
+  updateSettings(@Body() body: Partial<PlatformSettings>) {
+    return this.adminService.updatePlatformSettings(body);
   }
 
   @Get('users')
@@ -56,18 +78,4 @@ export class AdminController {
     return this.adminService.updateUserPlan(id, body.plan);
   }
 
-  @Get('billing')
-  async getBilling() {
-    return this.adminService.getBillingOverview();
-  }
-
-  @Get('scrapes')
-  async getScrapes() {
-    return this.adminService.getScrapingHealth();
-  }
-
-  @Get('ai')
-  async getAiUsage() {
-    return this.adminService.getAiUsage();
-  }
 }

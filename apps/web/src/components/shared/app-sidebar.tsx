@@ -78,7 +78,7 @@ export function AppSidebar() {
     if (!user) return;
 
     const [profile, countRes] = await Promise.all([
-      apiClient<{ is_admin?: boolean; user_type?: string }>('/api/auth/profile').catch(() => null),
+      apiClient<{ is_admin: boolean; user_type?: string }>('/api/auth/profile').catch(() => null),
       apiClient<{ count: number }>('/api/notifications/unread-count').catch(() => ({ count: 0 })),
     ]);
 

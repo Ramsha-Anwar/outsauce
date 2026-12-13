@@ -16,18 +16,30 @@ export default async function AdminLayout({
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
 
   if (!user) {
     redirect('/login');
   }
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('is_admin')
-    .eq('id', user.id)
-    .single();
+  let profile: { is_admin?: boolean | null } | null = null;
+  if (session?.access_token) {
+    try {
+      const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const response = await fetch(`${apiBase}/api/auth/profile`, {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+        cache: 'no-store',
+      });
+      if (response.ok) profile = await response.json() as { is_admin?: boolean | null };
+      else console.warn(`Admin profile check returned ${response.status} for user ${user.id}`);
+    } catch (error) {
+      console.warn('Admin profile check failed:', error instanceof Error ? error.message : String(error));
+    }
+  }
 
-  if (!profile?.is_admin) {
+  if (profile?.is_admin !== true) {
     redirect('/dashboard');
   }
 

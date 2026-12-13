@@ -4,7 +4,6 @@ import { SupabaseModule } from './supabase/supabase.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { OpportunitiesModule } from './modules/opportunities/opportunities.module';
 import { WebhooksModule } from './modules/webhooks/webhooks.module';
-import { ExportModule } from './modules/export/export.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { CvModule } from './modules/cv/cv.module';
 import { AdminModule } from './modules/admin/admin.module';
@@ -22,7 +21,6 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
     ProfileModule,
     OpportunitiesModule,
     WebhooksModule,
-    ExportModule,
     NotificationsModule,
     CvModule,
     AdminModule,

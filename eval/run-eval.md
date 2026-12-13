@@ -1,26 +1,26 @@
-# Running the PR-10 Evaluation
+# Running the Ranking Evaluation
 
 This document describes how to run the end-to-end relevance evaluation comparing Outsauce's `rule_based` baseline against the `ai` reranker.
 
-> **Note**: Automated evaluation scripts are not included in this scaffolding PR and will be added in a **PR-10 follow-up**. The script paths listed below are placeholders for that follow-up.
+The scoring and metric scripts are present in `eval/scripts/` and exposed as package commands.
 
 ## Prerequisites
 
 1. **Labeled Dataset**:
-   - At least **100** labeled `(profile, opportunity)` pairs stored at `eval/datasets/labeled_pairs.json`.
+   - Labeled `(profile, opportunity)` pairs stored at `eval/datasets/labeled_pairs.json`.
    - Dataset must validate against [`dataset-schema.json`](./dataset-schema.json).
    - Use [`sample-dataset.json`](./sample-dataset.json) for dry-run testing before running on the full dataset.
 2. **Environment Variables**:
-   - `OPENROUTER_API_KEY` (NVIDIA and Baidu providers)
-   - `GEMINI_API_KEY` (if running the `ai` ranker with Gemini)
-   - `OPENROUTER_API_KEY` (if running the `ai` ranker with OpenRouter)
+   - At least one supported AI provider key: `GROQ_API_KEY`, `GEMINI_API_KEY`, or `OPENROUTER_API_KEY`.
    - Record the exact model name and temperature used for reproducibility.
 3. **Runtime**:
    - Outsauce project dependencies installed and working in the repository root.
 
+Install the evaluation package dependencies with `pnpm install` from `eval/`, then run the following commands there.
+
 ## Step 1: Generate `rule_based` Scores
 
-- **Placeholder script**: `eval/scripts/score-rule-based` (to be added in PR-10 follow-up)
+- **Script**: `eval/scripts/score-rule-based.ts` (`pnpm score-rule-based`)
 - **Input**: `eval/datasets/labeled_pairs.json` (filtered to the `test` split for final reporting)
 - **Process**:
   - Group candidate opportunities per `userId`.
@@ -29,7 +29,7 @@ This document describes how to run the end-to-end relevance evaluation comparing
 
 ## Step 2: Generate `ai` Scores
 
-- **Placeholder script**: `eval/scripts/score-ai` (to be added in PR-10 follow-up)
+- **Script**: `eval/scripts/score-ai.ts` (`pnpm score-ai`)
 - **Input**: `eval/datasets/labeled_pairs.json` (same `test` split and candidate groups as Step 1)
 - **Process**:
   - Call NVIDIA via OpenRouter, direct Gemini, and Baidu via OpenRouter as needed to rerank and score candidate opportunities for each `userId`.
@@ -38,7 +38,7 @@ This document describes how to run the end-to-end relevance evaluation comparing
 
 ## Step 3: Calculate Metrics
 
-- **Placeholder script**: `eval/scripts/compute-metrics` (to be added in PR-10 follow-up)
+- **Script**: `eval/scripts/compute-metrics.ts` (`pnpm compute-metrics`)
 - **Inputs**: `eval/datasets/labeled_pairs.json`, `eval/results/rule_based_predictions.json`, and `eval/results/ai_predictions.json`.
 - **Metrics to compute** (averaged across all users in the `test` split):
   1. **Precision@10**:

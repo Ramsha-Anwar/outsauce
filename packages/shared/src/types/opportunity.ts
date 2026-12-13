@@ -1,6 +1,6 @@
 /**
  * PR-06 domain types — source-agnostic job opportunity model + adapter contract.
- * See docs/PR-06-ARCHITECTURE.md for the full design.
+ * See PROJECT_KNOWLEDGE.md for the current domain and data-flow overview.
  */
 
 // ---------------------------------------------------------------------------

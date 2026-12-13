@@ -10,6 +10,7 @@ import type {
   UserRankingProfile,
 } from '@outsauce/shared';
 import { SupabaseService } from '../../supabase/supabase.service';
+import { DEFAULT_PLATFORM_SETTINGS, normalizePlatformSettings } from '../admin/platform-settings';
 
 export interface OpportunityRow {
   id: string;
@@ -111,6 +112,20 @@ export class OpportunitiesRepository {
   private readonly logger = new Logger(OpportunitiesRepository.name);
 
   constructor(private readonly supabaseService: SupabaseService) {}
+
+  async getPlatformSettings() {
+    const { data, error } = await this.supabaseService
+      .getAdminClient()
+      .from('admin_platform_settings')
+      .select('settings')
+      .eq('id', 'global')
+      .maybeSingle();
+    if (error) {
+      this.logger.warn(`Could not load platform settings; using defaults: ${error.message}`);
+      return DEFAULT_PLATFORM_SETTINGS;
+    }
+    return normalizePlatformSettings(data?.settings);
+  }
 
   /**
    * Fetch the fields used by rankers from public.profiles.

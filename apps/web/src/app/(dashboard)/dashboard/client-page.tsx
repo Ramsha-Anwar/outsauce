@@ -68,31 +68,32 @@ export function DashboardClient({ data }: { data: DashboardData }) {
     };
   }, [data.userType]);
 
+  const jobSeekerStats = stats?.role === "job_seeker" ? stats : null;
   const jobSeekerStatItems = [
     {
       title: "Total Jobs Synced",
-      value: stats?.totalOpportunities ?? 0,
+      value: jobSeekerStats?.totalOpportunities ?? 0,
       icon: Briefcase,
       color: "blue" as const,
     },
     {
       title: "High Matches (70%+)",
-      value: stats?.highMatches ?? 0,
+      value: jobSeekerStats?.highMatches ?? 0,
       icon: Target,
       color: "green" as const,
     },
     {
       title: "Saved Jobs",
-      value: stats?.savedJobs ?? 0,
+      value: jobSeekerStats?.savedJobs ?? 0,
       icon: Bookmark,
       color: "amber" as const,
     },
     {
       title: "Profile Strength",
-      value: `${stats?.profileCompletion ?? (data.profileComplete ? 100 : 0)}%`,
+      value: `${jobSeekerStats?.profileCompletion ?? (data.profileComplete ? 100 : 0)}%`,
       icon: User,
       color: "default" as const,
-      progress: stats?.profileCompletion ?? (data.profileComplete ? 100 : 0),
+      progress: jobSeekerStats?.profileCompletion ?? (data.profileComplete ? 100 : 0),
     },
   ];
 

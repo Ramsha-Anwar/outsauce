@@ -11,7 +11,9 @@ export class AdminGuard implements CanActivate {
   constructor(private readonly supabaseService: SupabaseService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest();
+    const request = context.switchToHttp().getRequest<{
+      user?: { id?: string };
+    }>();
     const user = request.user;
 
     if (!user) {
@@ -26,7 +28,7 @@ export class AdminGuard implements CanActivate {
       .eq('id', user.id)
       .single();
 
-    if (error || !profile?.is_admin) {
+    if (error || profile?.is_admin !== true) {
       throw new ForbiddenException('Access denied: Admin privileges required.');
     }
 

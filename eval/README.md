@@ -1,6 +1,6 @@
 # Outsauce PR-10 Evaluation
 
-This directory contains the evaluation scaffolding for **PR-10**: testing whether AI-based job reranking improves relevance over Outsauce's rule-based baseline.
+This directory contains scripts and data for comparing AI-assisted job reranking with Outsauce's rule-based baseline.
 
 ## Research Question
 
@@ -31,7 +31,7 @@ Evaluation compares `rule_based` and `ai` rankings against human relevance label
 
 ## Dataset Size Target
 
-- **Target**: **100** human-labeled `(profile, opportunity)` pairs minimum.
+- **Evaluation data**: See `datasets/labeled_pairs.json` and the saved results in `results/`. Keep the split and label provenance with any reported metric.
 - **Sample**: [`sample-dataset.json`](./sample-dataset.json) provides 5 illustrative example pairs (easy and hard cases) conforming to [`dataset-schema.json`](./dataset-schema.json).
 - **Working Dataset**: Full annotations are stored locally at `eval/datasets/labeled_pairs.json` (gitignored until user/annotator consent and privacy review are complete).
 
@@ -39,7 +39,7 @@ Evaluation compares `rule_based` and `ai` rankings against human relevance label
 
 1. **Review the schema**: Inspect [`dataset-schema.json`](./dataset-schema.json) to understand required fields and constraints.
 2. **Label pairs**: Follow [`labeling-guide.md`](./labeling-guide.md) to label at least 100 `(profile, opportunity)` pairs and save them to `eval/datasets/labeled_pairs.json`.
-3. **Run the evaluation**: Follow [`run-eval.md`](./run-eval.md) to generate `rule_based` and `ai` scores, compute Precision@10, NDCG@10, and Agreement Rate, and compare the two systems.
+3. **Run the evaluation**: Follow [`run-eval.md`](./run-eval.md) to use the available scoring and metric scripts.
 
 ## Directory Contents
 
@@ -47,7 +47,7 @@ Evaluation compares `rule_based` and `ai` rankings against human relevance label
 - `eval/dataset-schema.json` — JSON Schema for labeled `(profile, opportunity)` pairs.
 - `eval/labeling-guide.md` — Annotation rubric, examples, ambiguity handling, and consistency rules.
 - `eval/sample-dataset.json` — 5 anonymized example pairs matching the schema.
-- `eval/run-eval.md` — Step-by-step evaluation execution guide (scripts to be added in a PR-10 follow-up).
+- `eval/run-eval.md` — Step-by-step guide to the available evaluation scripts.
 
 ## Running the scripts (T5 — added after scaffolding)
 

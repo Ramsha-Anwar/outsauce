@@ -101,7 +101,7 @@ export default function AdminQualityPage() {
     <div className="space-y-8">
       <header>
         <h1 className="text-3xl font-bold tracking-tight text-text-main">
-          Data Quality
+          AI Quality Check
         </h1>
         <p className="mt-2 text-text-muted">
           Live marketplace health and historical AI evaluation results.

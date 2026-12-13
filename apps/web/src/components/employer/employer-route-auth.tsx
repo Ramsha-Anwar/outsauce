@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { User } from "@supabase/supabase-js";
+import type { AuthChangeEvent, Session, User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -17,12 +17,17 @@ export function EmployerRouteAuth({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const supabase = createClient();
     let mounted = true;
-    void supabase.auth.getUser().then(({ data, error }) => {
+    async function loadUser() {
+      const { data, error } = await supabase.auth.getUser();
       if (!mounted) return;
       setUser(error ? null : data.user);
       setIsLoading(false);
-    });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    }
+    void loadUser();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((
+      _event: AuthChangeEvent,
+      session: Session | null,
+    ) => {
       if (!mounted) return;
       setUser(session?.user ?? null);
       setIsLoading(false);
