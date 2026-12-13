@@ -25,7 +25,7 @@ export interface EmployerStats {
   role: 'employer';
   activeJobs: number;
   totalApplicants: number;
-  shortlistedCandidates: number;
+  shortlisted: number;
   profileViews: number;
 }
 
@@ -207,6 +207,7 @@ export class DashboardService {
       .from('opportunities')
       .select('*', { count: 'exact', head: true })
       .eq('employer_id', userId)
+      .eq('job_type', 'employer_posted')
       .eq('is_active', true)
       .neq('status', 'closed');
 
@@ -217,7 +218,7 @@ export class DashboardService {
         .eq('employer_id', userId),
     );
 
-    const shortlistedCandidates = await this.safeCount(
+    const shortlisted = await this.safeCount(
       client
         .from('applications')
         .select('*', { count: 'exact', head: true })
@@ -236,7 +237,7 @@ export class DashboardService {
       role: 'employer',
       activeJobs: activeJobs ?? 0,
       totalApplicants,
-      shortlistedCandidates,
+      shortlisted,
       profileViews,
     };
   }

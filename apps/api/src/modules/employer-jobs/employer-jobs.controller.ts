@@ -9,8 +9,11 @@ import {
   Patch,
   Post,
   Query,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { SupabaseAuthGuard } from '../../common/guards/supabase-auth.guard';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
@@ -23,6 +26,18 @@ import { EmployerJobsService } from './employer-jobs.service';
 @UseGuards(SupabaseAuthGuard, EmployerRoleGuard)
 export class EmployerJobsController {
   constructor(private readonly service: EmployerJobsService) {}
+
+  @Post('parse-description')
+  @UseInterceptors(FileInterceptor('file', {
+    limits: { fileSize: 10 * 1024 * 1024 },
+    fileFilter: (_request, file, callback) => {
+      const allowed = file.mimetype === 'application/pdf' || file.originalname.toLowerCase().endsWith('.pdf');
+      callback(allowed ? null : new Error('Only PDF documents are supported.'), allowed);
+    },
+  }))
+  parseDescription(@UploadedFile() file: Express.Multer.File | undefined) {
+    return this.service.parseDescription(file);
+  }
 
   @Post()
   create(

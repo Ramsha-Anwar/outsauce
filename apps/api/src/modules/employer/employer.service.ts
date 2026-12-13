@@ -5,7 +5,6 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { z } from 'zod';
 import { AiService } from '../ai/ai.service';
 import { SupabaseService } from '../../supabase/supabase.service';
 import type { SearchCandidatesDto } from './dto/search-candidates.dto';
@@ -33,27 +32,14 @@ type ProfileRow = {
   extracted_skills?: string[] | null;
   extracted_experience?: Experience[] | null;
   extracted_education?: Education[] | null;
+  resume_text?: string | null;
   location?: string | null;
   linkedin_url?: string | null;
   is_discoverable?: boolean | null;
   user_type?: string;
 };
-type RankedEntry = { id: string; score: number; reason: string };
-
-const rankingSchema = z.object({
-  rankings: z
-    .array(
-      z.object({
-        id: z.string().uuid(),
-        score: z.number().min(0).max(100),
-        reason: z.string().trim().min(1).max(500),
-      }),
-    )
-    .max(20),
-});
-
 const selectCandidateFields =
-  'id,full_name,avatar_url,headline,bio,skills,extracted_skills,extracted_experience,extracted_education,location,linkedin_url,is_discoverable,user_type';
+  'id,full_name,avatar_url,headline,bio,skills,extracted_skills,extracted_experience,extracted_education,resume_text,location,linkedin_url,is_discoverable,user_type';
 
 @Injectable()
 export class EmployerService {
@@ -92,29 +78,53 @@ export class EmployerService {
     const page = filters.page ?? 1;
     const pageSize = filters.pageSize ?? 10;
     const start = (page - 1) * pageSize;
-    let query = this.supabase
-      .from('profiles')
-      .select(selectCandidateFields, { count: 'exact' })
-      .eq('user_type', 'job_seeker')
-      .eq('is_discoverable', true);
-
     const requiredSkills = (filters.skills ?? [])
       .map((skill) => skill.trim())
       .filter(Boolean);
-    if (requiredSkills.length)
-      query = query.overlaps('extracted_skills', requiredSkills);
-    if (filters.location)
-      query = query.ilike('location', `%${this.escapeLike(filters.location)}%`);
+    let searchFilter: string | undefined;
     if (filters.q?.trim()) {
-      const q = this.escapeLike(filters.q.trim());
-      query = query.or(
-        `full_name.ilike.%${q}%,headline.ilike.%${q}%,bio.ilike.%${q}%`,
-      );
+      const rawQuery = filters.q.trim();
+      const q = this.escapeLike(rawQuery);
+      const arrayItem = this.escapePostgrestArrayItem(rawQuery);
+      searchFilter = [
+        `full_name.ilike.%${q}%`,
+        `headline.ilike.%${q}%`,
+        `bio.ilike.%${q}%`,
+        `skills.ov.{${arrayItem}}`,
+        `extracted_skills.ov.{${arrayItem}}`,
+      ].join(',');
     }
 
-    const { data, error, count } = await query
+    const buildQuery = () => {
+      let query = this.supabase
+        .from('profiles')
+        .select(selectCandidateFields, { count: 'exact' })
+        .eq('user_type', 'job_seeker')
+        .eq('is_discoverable', true);
+      if (filters.location)
+        query = query.ilike('location', `%${this.escapeLike(filters.location)}%`);
+      if (searchFilter) query = query.or(searchFilter);
+      return query;
+    };
+
+    console.log('Search Query:', JSON.stringify({
+      table: 'profiles',
+      select: selectCandidateFields,
+      filters: {
+        user_type: 'job_seeker',
+        is_discoverable: true,
+        skills_filtered_case_insensitive_in_memory: requiredSkills.length ? requiredSkills : undefined,
+        location_ilike: filters.location ? `%${this.escapeLike(filters.location)}%` : undefined,
+        or: searchFilter,
+      },
+      order: { column: 'updated_at', ascending: false },
+      range: requiredSkills.length ? 'fetch all candidate rows before skill filter' : [start, start + pageSize - 1],
+    }));
+
+    const firstRangeEnd = requiredSkills.length ? 999 : start + pageSize - 1;
+    const { data: firstPage, error, count: exactCount } = await buildQuery()
       .order('updated_at', { ascending: false })
-      .range(start, start + pageSize - 1);
+      .range(requiredSkills.length ? 0 : start, firstRangeEnd);
     if (error) {
       this.logger.error(`Candidate search query failed: ${error.message}`);
       throw new InternalServerErrorException(
@@ -122,11 +132,36 @@ export class EmployerService {
       );
     }
 
-    const candidates = (data ?? []).filter(
+    let rows = (firstPage ?? []) as ProfileRow[];
+    if (requiredSkills.length && rows.length === 1000) {
+      for (let offset = 1000; offset < (exactCount ?? 1000); offset += 1000) {
+        const nextPage = await buildQuery()
+          .order('updated_at', { ascending: false })
+          .range(offset, Math.min(offset + 999, (exactCount ?? offset + 1000) - 1));
+        if (nextPage.error) {
+          this.logger.error(`Candidate search pagination failed: ${nextPage.error.message}`);
+          throw new InternalServerErrorException('Candidate search is unavailable.');
+        }
+        rows = rows.concat((nextPage.data ?? []) as ProfileRow[]);
+        if ((nextPage.data ?? []).length < 1000) break;
+      }
+    }
+
+    let candidates = rows.filter(
       (row: ProfileRow) =>
         row.user_type === 'job_seeker' && row.is_discoverable === true,
-    ) as ProfileRow[];
-    const ranked = await this.rankCandidates(candidates, filters);
+    );
+    if (requiredSkills.length) {
+      const normalizedRequired = requiredSkills.map((skill) => skill.toLocaleLowerCase());
+      candidates = candidates.filter((candidate) => {
+        const candidateSkills = this.getSkills(candidate).map((skill) => skill.toLocaleLowerCase());
+        return normalizedRequired.some((skill) => candidateSkills.includes(skill));
+      });
+      candidates = candidates.slice(start, start + pageSize);
+    }
+    const ranked = candidates
+      .map((profile) => ({ profile, ...this.ruleScore(profile, filters) }))
+      .sort((a, b) => b.score - a.score);
 
     return {
       candidates: ranked.map(({ profile, score, reason }) => ({
@@ -135,13 +170,17 @@ export class EmployerService {
         avatar_url: profile.avatar_url,
         headline: profile.headline,
         match_score: score,
-        match_reasons: [reason],
+        match_reasons: reason,
         skills: this.getSkills(profile).slice(0, 3),
         top_skills: this.getSkills(profile).slice(0, 3),
         location: profile.location,
         is_discoverable: true,
+        experience: this.profileExperience(profile),
+        education: this.profileEducation(profile),
+        extracted_experience: this.profileExperience(profile),
+        extracted_education: this.profileEducation(profile),
       })),
-      totalCount: count ?? candidates.length,
+      totalCount: requiredSkills.length ? rows.filter((row) => row.user_type === 'job_seeker' && row.is_discoverable === true && this.getSkills(row).some((candidateSkill) => requiredSkills.some((skill) => candidateSkill.toLocaleLowerCase() === skill.toLocaleLowerCase()))).length : exactCount ?? candidates.length,
       page,
       pageSize,
     };
@@ -152,7 +191,7 @@ export class EmployerService {
     const { data, error } = await this.supabase
       .from('profiles')
       .select(
-        `id,email,full_name,avatar_url,headline,bio,skills,extracted_skills,extracted_experience,extracted_education,location,linkedin_url,is_discoverable,user_type`,
+        `id,email,full_name,avatar_url,headline,bio,skills,extracted_skills,extracted_experience,extracted_education,resume_text,location,linkedin_url,is_discoverable,user_type`,
       )
       .eq('id', candidateId)
       .eq('user_type', 'job_seeker')
@@ -193,8 +232,10 @@ export class EmployerService {
       headline: profile.headline,
       bio: profile.bio,
       skills: this.getSkills(profile),
-      experience: profile.extracted_experience ?? [],
-      education: profile.extracted_education ?? [],
+      experience: this.profileExperience(profile),
+      education: this.profileEducation(profile),
+      extracted_experience: this.profileExperience(profile),
+      extracted_education: this.profileEducation(profile),
       location: profile.location,
       is_discoverable: true,
       email: profile.email ?? null,
@@ -203,93 +244,7 @@ export class EmployerService {
         email: profile.email ?? null,
         linkedin_url: profile.linkedin_url ?? null,
       },
-      match_reasons: [],
     };
-  }
-
-  private async rankCandidates(
-    candidates: ProfileRow[],
-    filters: SearchCandidatesDto,
-  ) {
-    if (candidates.length === 0)
-      return [] as Array<{
-        profile: ProfileRow;
-        score: number;
-        reason: string;
-      }>;
-
-    try {
-      const response = await this.aiService.generate({
-        prompt: this.buildRankingPrompt(candidates, filters),
-        temperature: 0.1,
-        maxTokens: 1000,
-        responseFormat: 'json',
-      });
-      const parsed = this.parseRankingResponse(response);
-      if (!parsed) throw new Error('AI returned malformed ranking JSON.');
-
-      const byId = new Map(parsed.rankings.map((entry) => [entry.id, entry]));
-      const valid = candidates
-        .map((profile) => ({ profile, rank: byId.get(profile.id) }))
-        .map(({ profile, rank }) => ({
-          profile,
-          score: rank
-            ? Math.round(rank.score)
-            : this.ruleScore(profile, filters).score,
-          reason: rank?.reason ?? this.ruleScore(profile, filters).reason,
-        }));
-      return valid.sort((a, b) => b.score - a.score);
-    } catch (error) {
-      this.logger.warn(
-        `AI candidate ranking failed; using rule-based scores: ${this.errorMessage(error)}`,
-      );
-      return candidates
-        .map((profile) => ({ profile, ...this.ruleScore(profile, filters) }))
-        .sort((a, b) => b.score - a.score);
-    }
-  }
-
-  private buildRankingPrompt(
-    candidates: ProfileRow[],
-    filters: SearchCandidatesDto,
-  ) {
-    const rows = candidates.map((candidate) => ({
-      id: candidate.id,
-      headline: candidate.headline,
-      skills: this.getSkills(candidate),
-      location: candidate.location,
-      experience: (candidate.extracted_experience ?? []).map((item) => ({
-        role: item.role,
-        company: item.company,
-        duration: item.duration,
-      })),
-    }));
-    return [
-      'Rank these discoverable job seeker profiles for the employer search below. Use only the supplied profile facts; do not infer skills or experience.',
-      `Search: ${filters.q || 'No free-text query'}`,
-      `Required skills: ${(filters.skills ?? []).join(', ') || 'None specified'}`,
-      `Location preference: ${filters.location || 'None specified'}`,
-      `Work mode preference: ${filters.workMode || 'Not specified; candidate work-mode data is not currently stored.'}`,
-      'Return a JSON object with a rankings array. Each entry must contain id, score (integer 0-100), and one concise factual reason. Include each candidate once and sort by score descending.',
-      `Candidates: ${JSON.stringify(rows)}`,
-    ].join('\n\n');
-  }
-
-  private parseRankingResponse(
-    text: string,
-  ): { rankings: RankedEntry[] } | null {
-    const cleaned = text
-      .trim()
-      .replace(/^```(?:json)?\s*/i, '')
-      .replace(/\s*```$/, '');
-    try {
-      const value: unknown = JSON.parse(cleaned);
-      const normalized = Array.isArray(value) ? { rankings: value } : value;
-      const parsed = rankingSchema.safeParse(normalized);
-      return parsed.success ? parsed.data : null;
-    } catch {
-      return null;
-    }
   }
 
   private ruleScore(profile: ProfileRow, filters: SearchCandidatesDto) {
@@ -322,9 +277,7 @@ export class EmployerService {
       .filter(Boolean)
       .join(' ')
       .toLocaleLowerCase();
-    const matchingTerms = queryTerms.filter((term) =>
-      searchable.includes(term),
-    );
+    const matchingTerms = queryTerms.filter((term) => searchable.includes(term));
     const skillRatio = requiredSkills.length
       ? matchingSkills.length / requiredSkills.length
       : 0;
@@ -351,14 +304,50 @@ export class EmployerService {
       100,
       Math.round(relevance * 0.85 + (locationMatch ? 15 : 0)),
     );
-    const reason = matchingSkills.length
-      ? `Matches ${matchingSkills.length} of ${requiredSkills.length} requested skills${locationMatch ? ' and matches the preferred location' : ''}.`
-      : matchingTerms.length
-        ? `Profile contains ${matchingTerms.length} matching search terms${locationMatch ? ' and matches the preferred location' : ''}.`
-        : locationMatch
-          ? 'Matches the preferred location; no requested skills or terms matched.'
-          : 'No requested skills or search terms were found in the available profile data.';
-    return { score, reason };
+    const reasons: string[] = [];
+    if (matchingSkills.length)
+      reasons.push(`Matched ${matchingSkills.length} skills: ${matchingSkills.join(', ')}`);
+    if (matchingTerms.length)
+      reasons.push(`Matched search terms: ${matchingTerms.join(', ')}`);
+    if (locationMatch) reasons.push(`Location matches: ${profile.location}`);
+    if (reasons.length === 0) reasons.push('No matching skills, terms, or location found.');
+    return { score, reason: reasons };
+  }
+
+  async shortlistCandidate(employerId: string, candidateId: string) {
+    await this.requireEmployer(employerId);
+    const { data: candidate, error: candidateError } = await this.supabase
+      .from('profiles')
+      .select('id,full_name,user_type,is_discoverable')
+      .eq('id', candidateId)
+      .eq('user_type', 'job_seeker')
+      .eq('is_discoverable', true)
+      .maybeSingle();
+    if (candidateError) throw new InternalServerErrorException('Could not verify candidate profile.');
+    if (!candidate) throw new NotFoundException('Candidate profile not found.');
+
+    const { error } = await this.supabase
+      .from('employer_shortlists')
+      .insert({ employer_id: employerId, candidate_id: candidateId });
+    if (error && error.code !== '23505') {
+      this.logger.error(`Could not shortlist candidate: ${error.message}`);
+      throw new InternalServerErrorException('Could not shortlist this candidate.');
+    }
+
+    if (!error && this.notifications) {
+      try {
+        await this.notifications.create({
+          userId: candidateId,
+          type: 'system_alert',
+          title: 'You were shortlisted',
+          message: 'An employer added your profile to their shortlist.',
+          link: '/notifications',
+        });
+      } catch (notificationError) {
+        this.logger.warn(`Could not notify shortlisted candidate ${candidateId}: ${this.errorMessage(notificationError)}`);
+      }
+    }
+    return { shortlisted: true, candidateId };
   }
 
   private getSkills(profile: ProfileRow) {
@@ -371,8 +360,43 @@ export class EmployerService {
     ];
   }
 
+  private profileExperience(profile: ProfileRow): Experience[] {
+    if (profile.extracted_experience?.length) return profile.extracted_experience;
+    return this.resumeSection(profile.resume_text, 'experience').map((line) => {
+      const [role, company, duration, ...description] = line.split('|').map((part) => part.trim());
+      return line.includes('|')
+        ? { role: role || null, company: company || null, duration: duration || null, description: description.join(' | ') || null }
+        : { role: line, company: null, duration: null, description: null };
+    });
+  }
+
+  private profileEducation(profile: ProfileRow): Education[] {
+    if (profile.extracted_education?.length) return profile.extracted_education;
+    return this.resumeSection(profile.resume_text, 'education').map((line) => {
+      const [degree, institution, year] = line.split('|').map((part) => part.trim());
+      return line.includes('|')
+        ? { degree: degree || null, institution: institution || null, year: year || null }
+        : { degree: line, institution: null, year: null };
+    });
+  }
+
+  private resumeSection(resumeText: string | null | undefined, section: 'experience' | 'education') {
+    if (!resumeText?.trim()) return [];
+    const heading = section === 'experience' ? 'experience' : 'education';
+    const nextHeading = section === 'experience'
+      ? '(?:education|skills|projects|certifications)'
+      : '(?:experience|skills|projects|certifications)';
+    const match = resumeText.match(new RegExp(`(?:^|\\n)\\s*${heading}\\s*:?\\s*\\n([\\s\\S]*?)(?=\\n\\s*${nextHeading}\\s*:?|$)`, 'i'));
+    if (!match?.[1]) return [];
+    return match[1].split(/\r?\n/).map((line) => line.replace(/^\s*[-*•\d.)]+\s*/, '').trim()).filter(Boolean);
+  }
+
   private escapeLike(value: string) {
     return value.replace(/[\\%_(),.]/g, (character) => `\\${character}`);
+  }
+
+  private escapePostgrestArrayItem(value: string) {
+    return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
   }
 
   private errorMessage(error: unknown) {

@@ -12,7 +12,7 @@ interface EmployerStatsResponse {
   role: "employer";
   activeJobs: number;
   totalApplicants: number;
-  shortlistedCandidates: number;
+  shortlisted: number;
   profileViews: number;
 }
 
@@ -74,7 +74,7 @@ export function EmployerDashboardStats() {
     },
     {
       title: "Shortlisted",
-      value: stats?.shortlistedCandidates ?? 0,
+      value: stats?.shortlisted ?? 0,
       icon: UserCheck,
       color: "green" as const,
     },

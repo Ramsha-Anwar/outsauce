@@ -14,7 +14,7 @@ function scoreClass(score: number | null) {
   return 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-300';
 }
 
-export function CandidateCard({ candidate, onView }: { candidate: Candidate; onView: (candidate: Candidate) => void }) {
+export function CandidateCard({ candidate, onView, onShortlist, shortlisted = false, shortlistLoading = false }: { candidate: Candidate; onView: (candidate: Candidate) => void; onShortlist: (candidate: Candidate) => void; shortlisted?: boolean; shortlistLoading?: boolean }) {
   const name = candidateName(candidate);
   const score = candidateScore(candidate);
   const initials = name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase();
@@ -43,7 +43,10 @@ export function CandidateCard({ candidate, onView }: { candidate: Candidate; onV
         </div>}
       </CardContent>
       <CardFooter className="px-0 pb-0">
-        <Button type="button" variant="outline" className="w-full" aria-label={`View profile of ${name}`} onClick={() => onView(candidate)}>View Profile</Button>
+        <div className="flex w-full gap-2">
+          <Button type="button" variant="outline" className="flex-1" aria-label={`View profile of ${name}`} onClick={() => onView(candidate)}>View Profile</Button>
+          <Button type="button" className="flex-1" disabled={shortlisted || shortlistLoading} onClick={() => onShortlist(candidate)}>{shortlistLoading ? 'Saving…' : shortlisted ? 'Shortlisted' : 'Shortlist'}</Button>
+        </div>
       </CardFooter>
     </Card>
   );

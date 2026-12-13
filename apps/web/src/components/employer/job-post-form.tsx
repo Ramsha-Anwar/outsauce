@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import { LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -22,6 +23,7 @@ import type { EmployerJob, EmployerJobInput } from "./job-types";
 type FormValues = EmployerJobInput;
 type ContactMethod = "email" | "apply_url";
 type FieldErrors = Partial<Record<keyof FormValues, string>>;
+type DescriptionMode = "manual" | "upload";
 
 function initialValues(job?: EmployerJob): FormValues {
   return {
@@ -96,6 +98,35 @@ export function JobPostForm({
   const [errors, setErrors] = useState<FieldErrors>({});
   const [serverError, setServerError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [descriptionMode, setDescriptionMode] = useState<DescriptionMode>("manual");
+  const [parsingDocument, setParsingDocument] = useState(false);
+  const [documentError, setDocumentError] = useState("");
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  async function readDescriptionDocument(file?: File) {
+    if (!file) return;
+    setDocumentError("");
+    setParsingDocument(true);
+    try {
+      let extracted = "";
+      if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+        const body = new FormData();
+        body.append("file", file);
+        const result = await apiClient<{ text?: string }>("/api/employers/jobs/parse-description", { method: "POST", body });
+        extracted = result.text?.trim() ?? "";
+      } else {
+        throw new Error("Choose a PDF file or paste the description manually.");
+      }
+      if (!extracted) throw new Error("No readable text was found in that document.");
+      update("description", extracted.slice(0, 20000));
+      setDescriptionMode("manual");
+    } catch (cause) {
+      setDocumentError(cause instanceof Error ? cause.message : "Could not read this document.");
+    } finally {
+      setParsingDocument(false);
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  }
 
   function update<K extends keyof FormValues>(key: K, value: FormValues[K]) {
     setValues((current) => ({ ...current, [key]: value }));
@@ -259,12 +290,23 @@ export function JobPostForm({
           </Select>
         </div>
         <div className="space-y-2 sm:col-span-2">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <Label htmlFor="description">Job description</Label>
             <span className="text-xs text-muted-foreground" aria-live="polite">
               {values.description.length.toLocaleString()} / 20,000
             </span>
           </div>
+          {!editing && <div className="flex gap-2" role="group" aria-label="Job description input method">
+            <Button type="button" size="sm" variant={descriptionMode === "manual" ? "default" : "outline"} onClick={() => setDescriptionMode("manual")}>Manual Entry</Button>
+            <Button type="button" size="sm" variant={descriptionMode === "upload" ? "default" : "outline"} onClick={() => setDescriptionMode("upload")}>Upload Document</Button>
+          </div>}
+          {descriptionMode === "upload" && !editing ? <div className="space-y-2 rounded-lg border border-dashed p-4">
+            <Label htmlFor="jd-document">Job description document (PDF)</Label>
+            <Input ref={fileInput} id="jd-document" type="file" accept=".pdf,application/pdf" disabled={parsingDocument} onChange={(event) => void readDescriptionDocument(event.target.files?.[0])} />
+            <p className="text-xs text-muted-foreground">PDF text is extracted and placed in the description field for review. DOCX upload is not supported yet.</p>
+            {parsingDocument && <p className="text-sm text-muted-foreground">Reading document…</p>}
+            {documentError && <p className="text-sm text-destructive" role="alert">{documentError}</p>}
+          </div> : <>
           <Textarea
             id="description"
             maxLength={20000}
@@ -272,14 +314,13 @@ export function JobPostForm({
             value={values.description}
             onChange={(event) => update("description", event.target.value)}
             aria-invalid={Boolean(errors.description)}
-            aria-describedby={
-              errors.description ? "description-error" : "description-count"
-            }
+            aria-describedby={errors.description ? "description-error" : "description-count"}
           />
           <span id="description-count" className="sr-only">
             Maximum 20,000 characters.
           </span>
           {fieldError("description")}
+          </>}
         </div>
       </div>
 

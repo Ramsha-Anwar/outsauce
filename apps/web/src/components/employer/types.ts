@@ -29,6 +29,8 @@ export interface Candidate {
   bio?: string | null;
   experience?: CandidateExperience[] | null;
   education?: CandidateEducation[] | null;
+  extracted_experience?: CandidateExperience[] | null;
+  extracted_education?: CandidateEducation[] | null;
 }
 
 export function candidateName(candidate: Candidate): string {

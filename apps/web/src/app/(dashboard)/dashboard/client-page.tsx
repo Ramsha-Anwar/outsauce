@@ -8,12 +8,15 @@ import { apiClient } from "@/lib/api-client";
 import {
   Briefcase,
   Bell,
+  Eye,
   UserRound,
   CheckCircle2,
   ArrowRight,
   Target,
   Bookmark,
   User,
+  UserCheck,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -31,16 +34,26 @@ interface JobSeekerStatsResponse {
   profileCompletion: number;
 }
 
+interface EmployerStatsResponse {
+  role: "employer";
+  activeJobs: number;
+  totalApplicants: number;
+  shortlisted: number;
+  profileViews: number;
+}
+
+type DashboardStatsResponse = JobSeekerStatsResponse | EmployerStatsResponse;
+
 export function DashboardClient({ data }: { data: DashboardData }) {
-  const [stats, setStats] = useState<JobSeekerStatsResponse | null>(null);
+  const [stats, setStats] = useState<DashboardStatsResponse | null>(null);
   const [statsLoading, setStatsLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     async function loadStats() {
       try {
-        const res = await apiClient<JobSeekerStatsResponse>("/api/dashboard/stats");
-        if (active && res && res.role === "job_seeker") {
+        const res = await apiClient<DashboardStatsResponse>("/api/dashboard/stats");
+        if (active && res && res.role === data.userType) {
           setStats(res);
         }
       } catch {
@@ -53,9 +66,9 @@ export function DashboardClient({ data }: { data: DashboardData }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [data.userType]);
 
-  const statItems = [
+  const jobSeekerStatItems = [
     {
       title: "Total Jobs Synced",
       value: stats?.totalOpportunities ?? 0,
@@ -82,6 +95,16 @@ export function DashboardClient({ data }: { data: DashboardData }) {
       progress: stats?.profileCompletion ?? (data.profileComplete ? 100 : 0),
     },
   ];
+
+  const employerStats = stats?.role === "employer" ? stats : null;
+  const statItems = data.userType === "employer"
+    ? [
+        { title: "Active Jobs", value: employerStats?.activeJobs ?? 0, icon: Briefcase, color: "blue" as const },
+        { title: "Total Applicants", value: employerStats?.totalApplicants ?? 0, icon: Users, color: "default" as const },
+        { title: "Shortlisted", value: employerStats?.shortlisted ?? 0, icon: UserCheck, color: "green" as const },
+        { title: "Profile Views", value: employerStats?.profileViews ?? 0, icon: Eye, color: "amber" as const },
+      ]
+    : jobSeekerStatItems;
 
   return (
     <div className="space-y-8 pb-8">
@@ -117,7 +140,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
               {data.userType === 'employer' ? (
                 <>
                   <Step number={2} title="Post a job" description="Share an opening with candidates." href="/employer/post-job" />
-                  <Step number={3} title="Search candidates" description="Find people who fit your role." href="/employer/dashboard" />
+                  <Step number={3} title="Search candidates" description="Find people who fit your role." href="/employer/search" />
                   <Step number={4} title="Manage job posts" description="Review and update your listings." href="/employer/my-jobs" />
                 </>
               ) : (
@@ -140,7 +163,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
                 <>
                   <ActionButton label="Employer Dashboard" icon={<Briefcase className="h-4 w-4" />} href="/employer/dashboard" />
                   <ActionButton label="My Job Posts" icon={<Briefcase className="h-4 w-4" />} href="/employer/my-jobs" />
-                  <ActionButton label="Search Candidates" icon={<UserRound className="h-4 w-4" />} href="/employer/dashboard" />
+                  <ActionButton label="Search Candidates" icon={<UserRound className="h-4 w-4" />} href="/employer/search" />
                 </>
               ) : (
                 <>

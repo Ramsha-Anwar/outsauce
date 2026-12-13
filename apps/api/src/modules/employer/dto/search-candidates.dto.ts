@@ -3,8 +3,8 @@ import { z } from 'zod';
 const skillsSchema = z.preprocess(
   (value) => {
     if (Array.isArray(value))
-      return value.flatMap((entry) => String(entry).split(','));
-    if (typeof value === 'string') return value.split(',');
+      return value.flatMap((entry) => String(entry).split(',')).map((entry) => entry.trim()).filter(Boolean);
+    if (typeof value === 'string') return value.split(',').map((entry) => entry.trim()).filter(Boolean);
     return value;
   },
   z.array(z.string().trim().min(1).max(100)).max(20).optional(),

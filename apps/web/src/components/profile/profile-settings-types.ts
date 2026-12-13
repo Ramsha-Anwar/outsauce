@@ -18,6 +18,8 @@ export interface ProfileSettings {
   company_name: string | null;
   company_website: string | null;
   industry: string | null;
+  company_size: string | null;
+  company_description: string | null;
 }
 
 export interface ProfileUpdatePayload {
@@ -36,4 +38,6 @@ export interface ProfileUpdatePayload {
   company_name: string;
   company_website: string;
   industry: string;
+  company_size: string;
+  company_description: string;
 }

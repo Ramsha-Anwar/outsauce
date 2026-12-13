@@ -11,6 +11,7 @@ import { ConfigService } from '@nestjs/config';
 import { SupabaseService } from '../../supabase/supabase.service';
 import type { CreateJobInput, UpdateJobInput } from './create-job.dto';
 import { NotificationsService } from '../notifications/notifications.service';
+import { PDFParse } from 'pdf-parse';
 
 const OWNER_FIELDS =
   'id,source_key,external_id,source_url,title,company_name,location,description_excerpt,description,work_mode,employment_type,seniority,categories,status,published_at,apply_url,job_type,employer_id,contact_email,is_active,last_seen_at,created_at,updated_at';
@@ -26,6 +27,22 @@ export class EmployerJobsService {
 
   private client() {
     return this.supabase.getAdminClient();
+  }
+
+  async parseDescription(file: Express.Multer.File | undefined) {
+    if (!file || file.mimetype !== 'application/pdf' && !file.originalname.toLowerCase().endsWith('.pdf'))
+      throw new BadRequestException('Upload a PDF job description.');
+    if (file.size > 10 * 1024 * 1024)
+      throw new BadRequestException('The job description PDF must be 10 MB or smaller.');
+    const parser = new PDFParse({ data: file.buffer ?? new Uint8Array() });
+    try {
+      const result = await parser.getText();
+      const text = result.text.trim();
+      if (!text) throw new BadRequestException('No readable text was found in that PDF.');
+      return { text: text.slice(0, 20000) };
+    } finally {
+      await parser.destroy();
+    }
   }
 
   async create(userId: string, input: CreateJobInput) {

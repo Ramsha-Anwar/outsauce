@@ -25,7 +25,7 @@ export class EmployerRoleGuard implements CanActivate {
       .maybeSingle();
     if (error)
       throw new InternalServerErrorException('Could not verify employer role');
-    if (data?.user_type !== 'employer')
+    if (String(data?.user_type ?? '').trim().toLowerCase() !== 'employer')
       throw new ForbiddenException('Employer account required');
     return true;
   }

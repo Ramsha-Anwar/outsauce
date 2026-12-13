@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
 import type { User } from '@supabase/supabase-js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { SupabaseAuthGuard } from '../../common/guards/supabase-auth.guard';
@@ -26,5 +26,13 @@ export class EmployerController {
   @Get('candidates/:id')
   getCandidate(@CurrentUser() user: User, @Param('id') id: string) {
     return this.employerService.getCandidate(user.id, id);
+  }
+
+  @Post('candidates/:id/shortlist')
+  shortlistCandidate(
+    @CurrentUser() user: User,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.employerService.shortlistCandidate(user.id, id);
   }
 }

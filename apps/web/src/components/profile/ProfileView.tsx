@@ -35,21 +35,22 @@ export function ProfileView({ profile, onEdit }: { profile: ProfileSettings; onE
           <Detail label="Full Name">{profile.full_name}</Detail>
           <Detail label="Email">{profile.email}</Detail>
           <Detail label="Role">{isEmployer ? 'Employer' : 'Job Seeker'}</Detail>
-          <Detail label="Headline">{profile.headline}</Detail>
-          <Detail label="Location">{profile.location}</Detail>
-          <Detail label="Visibility">{profile.is_discoverable ? 'Discoverable' : 'Private'}</Detail>
+          {!isEmployer && <Detail label="Headline">{profile.headline}</Detail>}
+          <Detail label={isEmployer ? 'Company Location' : 'Location'}>{profile.location}</Detail>
+          {!isEmployer && <Detail label="Visibility">{profile.is_discoverable ? 'Discoverable' : 'Private'}</Detail>}
         </div>
-
-        <Detail label="Bio">{profile.bio}</Detail>
 
         {isEmployer ? (
           <div className="grid gap-5 sm:grid-cols-2">
             <Detail label="Company Name">{profile.company_name}</Detail>
             <Detail label="Company Website">{profile.company_website}</Detail>
             <Detail label="Industry">{profile.industry}</Detail>
+            <Detail label="Company Size">{profile.company_size}</Detail>
+            <Detail label="Company Description">{profile.company_description}</Detail>
           </div>
         ) : (
           <>
+            <Detail label="Bio">{profile.bio}</Detail>
             <div className="space-y-2">
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Skills</p>
               {skills.length ? (
@@ -74,14 +75,14 @@ export function ProfileView({ profile, onEdit }: { profile: ProfileSettings; onE
           </>
         )}
 
-        <div className="space-y-2">
+        {!isEmployer && <div className="space-y-2">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Interests</p>
           {(profile.interests ?? []).length ? (
             <div className="flex flex-wrap gap-2">
               {profile.interests?.map((interest, index) => <Badge key={`${interest}-${index}`} variant="outline">{interest}</Badge>)}
             </div>
           ) : <Value>Not provided</Value>}
-        </div>
+        </div>}
       </CardContent>
     </Card>
   );

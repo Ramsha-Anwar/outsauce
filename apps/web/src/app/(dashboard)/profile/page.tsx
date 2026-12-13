@@ -21,8 +21,8 @@ export default function ProfilePage() {
 
   useEffect(() => {
     let cancelled = false;
-    apiClient<ProfileSettings>('/api/auth/profile')
-      .then((data) => { if (!cancelled) { setProfile(data); setError(null); } })
+    apiClient<ProfileSettings & { company_size?: string | null; company_description?: string | null }>('/api/auth/profile')
+      .then((data) => { if (!cancelled) { setProfile({ ...data, company_size: data.company_size ?? null, company_description: data.company_description ?? null }); setError(null); } })
       .catch((fetchError) => { if (!cancelled) setError(fetchError instanceof Error ? fetchError.message : 'Could not load your profile.'); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
