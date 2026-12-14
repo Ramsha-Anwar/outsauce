@@ -69,6 +69,16 @@ flowchart LR
 
 Web API requests attach a Supabase access token. `SupabaseAuthGuard` validates it; admin and employer services add resource-specific authorization. API services frequently use a service-role Supabase client, which bypasses RLS, so every user-scoped operation must maintain explicit owner/user filters.
 
+## Live deployment
+
+- Frontend: [https://outsauce.vercel.app](https://outsauce.vercel.app), hosted on Vercel.
+- Backend API: [https://3.106.201.185.nip.io](https://3.106.201.185.nip.io), running as a Dockerized NestJS service on AWS EC2 behind Nginx with HTTPS via nip.io.
+- Health check: [https://3.106.201.185.nip.io/api/health](https://3.106.201.185.nip.io/api/health).
+- Authentication: Google OAuth is configured through Supabase Auth.
+- Scheduled ingestion: an n8n workflow is connected and active for automatic job synchronization. It calls the protected `POST /api/opportunities/sync-all` endpoint using the `x-api-key` header and the API's `N8N_SYNC_SECRET`.
+
+See [Deployment](DEPLOYMENT.md) for configuration and operational notes. Never store deployment secrets in this document or in source control.
+
 ## Ranking and AI fallback
 
 1. The rule-based ranker scores profile/job attributes and supplies a deterministic baseline.
@@ -130,8 +140,8 @@ For feature-specific scripts and deployment notes, see [Web app guide](WEB_APP.m
 ## Documentation caveats
 
 - `.env.example` is a template, not proof every code-consumed variable is listed. Compare it with deployment secrets and `process.env` reads.
-- AWS/Vercel resource names and production domains are deployment-specific; documentation uses placeholders unless the repository declares a concrete value.
+- The live deployment URLs above are the current project deployment details; credentials and provider-side settings remain outside the repository.
 - Profile data still has a separate legacy `user_profiles` store used by `/api/profile`; migration to `profiles` needs a compatibility/backfill plan before any schema cleanup.
 - The API's service-role Supabase client bypasses RLS. Verify owner/role predicates for user-scoped operations and test cross-account denial before release.
-- The legacy n8n results callback is intentionally disabled. Scheduled sync claims and cloud behavior need deployment-side verification.
+- The legacy n8n results callback is intentionally disabled; scheduled job sync uses the protected opportunities sync endpoint.
 - Complete cloud end-to-end, dependency, secret/configuration, and data-access reviews before describing the deployment as release-ready.

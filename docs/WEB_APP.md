@@ -2,6 +2,10 @@
 
 Next.js 16 / React 19 frontend for job seekers, employers, and admins. The app uses the Supabase SSR/browser clients for Auth and Realtime and calls the NestJS API through `src/lib/api-client.ts`.
 
+## Live deployment
+
+The production frontend is hosted at [https://outsauce.vercel.app](https://outsauce.vercel.app). It connects to the production Supabase project and the API at `https://3.106.201.185.nip.io`.
+
 ## Run locally
 
 From the repository root:

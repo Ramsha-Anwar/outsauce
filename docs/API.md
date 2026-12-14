@@ -2,6 +2,10 @@
 
 NestJS 11 REST API for authentication/profile flows, job ingestion and ranking, employer workflows, notifications, CV parsing, and admin tools. API routes use the global `/api` prefix.
 
+## Live deployment
+
+The production API is hosted on AWS EC2 behind Nginx at [https://3.106.201.185.nip.io](https://3.106.201.185.nip.io). Its health check is [https://3.106.201.185.nip.io/api/health](https://3.106.201.185.nip.io/api/health). The active n8n workflow uses the protected `POST /api/opportunities/sync-all` route for automatic job synchronization.
+
 ## Run locally
 
 From the repository root:

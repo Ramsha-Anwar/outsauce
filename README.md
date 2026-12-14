@@ -21,17 +21,17 @@ The external job sources are Himalayas, SkillzDunya, Remotive, Jobicy, RemoteOK,
 | API | NestJS 11, REST, Zod validation |
 | Database and identity | Supabase PostgreSQL, Auth, Storage, RLS, Realtime |
 | AI | Google Gemini and OpenRouter provider fallback; deterministic rules remain available |
-| Runtime/deployment | Docker, Vercel (web), AWS (API deployment target) |
+| Runtime/deployment | Vercel (frontend), AWS EC2 with Docker and Nginx (API), nip.io HTTPS |
 
-## Live URLs
+## Live Demo
 
 | Service | URL |
 | --- | --- |
-| Web app (Vercel) | `https://<your-vercel-project>.vercel.app` |
-| API (AWS) | `https://<your-api-domain>` |
-| API health | `https://<your-api-domain>/api/health` |
+| Frontend | [https://outsauce.vercel.app](https://outsauce.vercel.app) |
+| Backend API | [https://3.106.201.185.nip.io](https://3.106.201.185.nip.io) |
+| Backend health check | [https://3.106.201.185.nip.io/api/health](https://3.106.201.185.nip.io/api/health) |
 
-Replace these placeholders with the deployed project’s actual domains.
+Google OAuth is configured through Supabase Auth. An n8n workflow is connected and active for automatic job synchronization.
 
 ## Repository layout
 
@@ -88,13 +88,13 @@ The repository’s [`.env.example`](.env.example) is the complete variable-name 
 | `NEXT_PUBLIC_API_URL` | Web | API origin, without the `/api` suffix (for example, `http://localhost:3001`). |
 | `SUPABASE_URL` | API | Supabase project URL. |
 | `SUPABASE_SERVICE_ROLE_KEY` | API | Server-only privileged database operations; never expose to the browser. |
-| `API_PORT`, `CORS_ORIGIN`, `NODE_ENV` | API | Listen port, allowed web origins, and runtime mode. `CORS_ORIGIN` is consumed by the API but is not currently listed in `.env.example`. |
+| `PORT`, `API_PORT`, `CORS_ORIGIN`, `NODE_ENV` | API | Listen port, allowed web origins, and runtime mode. Set `CORS_ORIGIN` to `https://outsauce.vercel.app` in production. |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | API | Optional AI ranking/CV provider configuration. `GROQ_API_KEY` is also recognized by the AI service but is not in the current template. |
-| `N8N_WEBHOOK_URL`, `N8N_WEBHOOK_SECRET`, `N8N_SYNC_SECRET` | API / automation | Webhook/scheduled sync integration. `N8N_SYNC_SECRET` is consumed by the API but is not currently listed in `.env.example`. |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | API/Auth | Google OAuth credentials, if OAuth is enabled. |
+| `N8N_SYNC_SECRET` | API / n8n | Shared secret required by the active n8n workflow when calling the protected job sync endpoint. |
+| Google OAuth Client ID and secret | Supabase Auth | Configured in the Supabase Google provider settings; do not put these in Vercel browser-visible variables. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_ADMIN_EMAIL` | API | Email transport configuration for email-related integrations. |
 
-Optional provider, SMTP, OAuth, and n8n values are only needed when those integrations are enabled. See [docs/WEB_APP.md](docs/WEB_APP.md) and [docs/API.md](docs/API.md) for app-specific setup.
+Optional AI provider, SMTP, and n8n values are only needed when those integrations are enabled. Google OAuth is configured through Supabase Auth. See [docs/WEB_APP.md](docs/WEB_APP.md) and [docs/API.md](docs/API.md) for app-specific setup.
 
 ## Ranking and evaluation
 
