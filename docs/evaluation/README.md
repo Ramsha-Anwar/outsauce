@@ -10,7 +10,7 @@ Specifically, for a given user profile and a candidate set of job opportunities,
 
 ## Methodology
 
-1. **Human-Labeled Relevance Pairs**: Annotators evaluate `(profile, opportunity)` pairs using a standardized 4-point relevance scale (`0` to `3`) defined in [`labeling-guide.md`](./labeling-guide.md).
+1. **Human-Labeled Relevance Pairs**: Annotators evaluate `(profile, opportunity)` pairs using a standardized 4-point relevance scale (`0` to `3`) defined in [`labeling-guide.md`](labeling-guide.md).
 2. **Blinded / Consistent Judging**: Labels are assigned strictly from the anonymized `profileSummary` and opportunity fields (`opportunityTitle`, `opportunityDescriptionExcerpt`, `opportunityLocation`), accompanied by a short written `rationale`.
 3. **Dataset Splits**: Labeled pairs are partitioned into `train`, `dev`, and `test` splits so any prompt or weight tuning happens on `train`/`dev` while final comparison is reported on `test`.
 
@@ -31,23 +31,23 @@ Evaluation compares `rule_based` and `ai` rankings against human relevance label
 
 ## Dataset Size Target
 
-- **Evaluation data**: See `datasets/labeled_pairs.json` and the saved results in `results/`. Keep the split and label provenance with any reported metric.
-- **Sample**: [`sample-dataset.json`](./sample-dataset.json) provides 5 illustrative example pairs (easy and hard cases) conforming to [`dataset-schema.json`](./dataset-schema.json).
-- **Working Dataset**: Full annotations are stored locally at `eval/datasets/labeled_pairs.json` (gitignored until user/annotator consent and privacy review are complete).
+- **Evaluation data**: See `../../eval/datasets/labeled_pairs.json` and the saved results in `../../eval/results/`. Keep the split and label provenance with any reported metric.
+- **Sample**: [`sample-dataset.json`](../../eval/sample-dataset.json) provides 5 illustrative example pairs (easy and hard cases) conforming to [`dataset-schema.json`](../../eval/dataset-schema.json).
+- **Working Dataset**: Full annotations are stored locally at `../../eval/datasets/labeled_pairs.json` (gitignored until user/annotator consent and privacy review are complete).
 
 ## How to Reproduce
 
-1. **Review the schema**: Inspect [`dataset-schema.json`](./dataset-schema.json) to understand required fields and constraints.
-2. **Label pairs**: Follow [`labeling-guide.md`](./labeling-guide.md) to label at least 100 `(profile, opportunity)` pairs and save them to `eval/datasets/labeled_pairs.json`.
-3. **Run the evaluation**: Follow [`run-eval.md`](./run-eval.md) to use the available scoring and metric scripts.
+1. **Review the schema**: Inspect [`dataset-schema.json`](../../eval/dataset-schema.json) to understand required fields and constraints.
+2. **Label pairs**: Follow [`labeling-guide.md`](labeling-guide.md) to label at least 100 `(profile, opportunity)` pairs and save them to `../../eval/datasets/labeled_pairs.json`.
+3. **Run the evaluation**: Follow [`run-eval.md`](run-eval.md) to use the available scoring and metric scripts.
 
 ## Directory Contents
 
-- `eval/README.md` — Overview of the research question, methodology, systems, metrics, and reproduction steps.
+- `docs/evaluation/README.md` — Overview of the research question, methodology, systems, metrics, and reproduction steps.
 - `eval/dataset-schema.json` — JSON Schema for labeled `(profile, opportunity)` pairs.
-- `eval/labeling-guide.md` — Annotation rubric, examples, ambiguity handling, and consistency rules.
+- `docs/evaluation/labeling-guide.md` — Annotation rubric, examples, ambiguity handling, and consistency rules.
 - `eval/sample-dataset.json` — 5 anonymized example pairs matching the schema.
-- `eval/run-eval.md` — Step-by-step guide to the available evaluation scripts.
+- `docs/evaluation/run-eval.md` — Step-by-step guide to the available evaluation scripts.
 
 ## Running the scripts (T5 — added after scaffolding)
 
@@ -67,7 +67,7 @@ Run sequence:
 
 Env vars (optional overrides):
     EVAL_SPLIT=test|dev|train|all     (default: test)
-    EVAL_DATASET=<path>               (default: eval/datasets/labeled_pairs.json)
+    EVAL_DATASET=<path>               (default: ../../eval/datasets/labeled_pairs.json)
     EVAL_OUT_RULE=<path>              (default: eval/results/rule_based_predictions.json)
     EVAL_OUT_AI=<path>                (default: eval/results/ai_predictions.json)
     EVAL_METRICS=<path>               (default: eval/results/metrics.json)

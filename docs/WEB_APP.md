@@ -58,4 +58,4 @@ From the monorepo root, use `pnpm --filter @outsauce/web <script>` or `pnpm buil
 
 ## Deployment
 
-See [../../docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md) for Vercel configuration and the web Docker alternative.
+See [DEPLOYMENT.md](DEPLOYMENT.md) for Vercel configuration and the web Docker alternative.

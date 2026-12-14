@@ -7,21 +7,21 @@ The scoring and metric scripts are present in `eval/scripts/` and exposed as pac
 ## Prerequisites
 
 1. **Labeled Dataset**:
-   - Labeled `(profile, opportunity)` pairs stored at `eval/datasets/labeled_pairs.json`.
-   - Dataset must validate against [`dataset-schema.json`](./dataset-schema.json).
-   - Use [`sample-dataset.json`](./sample-dataset.json) for dry-run testing before running on the full dataset.
+   - Labeled `(profile, opportunity)` pairs stored at `../../eval/datasets/labeled_pairs.json`.
+   - Dataset must validate against [`dataset-schema.json`](../../eval/dataset-schema.json).
+   - Use [`sample-dataset.json`](../../eval/sample-dataset.json) for dry-run testing before running on the full dataset.
 2. **Environment Variables**:
    - At least one supported AI provider key: `GROQ_API_KEY`, `GEMINI_API_KEY`, or `OPENROUTER_API_KEY`.
    - Record the exact model name and temperature used for reproducibility.
 3. **Runtime**:
    - Outsauce project dependencies installed and working in the repository root.
 
-Install the evaluation package dependencies with `pnpm install` from `eval/`, then run the following commands there.
+Install the evaluation package dependencies with `pnpm install` from `../../eval/`, then run the following commands there.
 
 ## Step 1: Generate `rule_based` Scores
 
 - **Script**: `eval/scripts/score-rule-based.ts` (`pnpm score-rule-based`)
-- **Input**: `eval/datasets/labeled_pairs.json` (filtered to the `test` split for final reporting)
+- **Input**: `../../eval/datasets/labeled_pairs.json` (filtered to the `test` split for final reporting)
 - **Process**:
   - Group candidate opportunities per `userId`.
   - Run Outsauce's deterministic `rule_based` ranker on each `(profileSummary, opportunity)` pair.
@@ -30,7 +30,7 @@ Install the evaluation package dependencies with `pnpm install` from `eval/`, th
 ## Step 2: Generate `ai` Scores
 
 - **Script**: `eval/scripts/score-ai.ts` (`pnpm score-ai`)
-- **Input**: `eval/datasets/labeled_pairs.json` (same `test` split and candidate groups as Step 1)
+- **Input**: `../../eval/datasets/labeled_pairs.json` (same `test` split and candidate groups as Step 1)
 - **Process**:
   - Call NVIDIA via OpenRouter, direct Gemini, and Baidu via OpenRouter as needed to rerank and score candidate opportunities for each `userId`.
   - Log model identifier, prompt version, latency, and any fallback/error counts.
@@ -39,7 +39,7 @@ Install the evaluation package dependencies with `pnpm install` from `eval/`, th
 ## Step 3: Calculate Metrics
 
 - **Script**: `eval/scripts/compute-metrics.ts` (`pnpm compute-metrics`)
-- **Inputs**: `eval/datasets/labeled_pairs.json`, `eval/results/rule_based_predictions.json`, and `eval/results/ai_predictions.json`.
+- **Inputs**: `../../eval/datasets/labeled_pairs.json`, `eval/results/rule_based_predictions.json`, and `eval/results/ai_predictions.json`.
 - **Metrics to compute** (averaged across all users in the `test` split):
   1. **Precision@10**:
      - Treat `humanRelevanceLabel >= 2` as relevant (`1`) and `< 2` as not relevant (`0`).

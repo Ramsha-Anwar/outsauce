@@ -1,7 +1,7 @@
 -- Migration: create opportunities table for multi-source job ingestion
 --
 -- Foundation for PR-06 (multi-source opportunity ingestion pipeline).
--- See PROJECT_KNOWLEDGE.md for the current opportunity model overview.
+-- See docs/PROJECT_KNOWLEDGE.md for the current opportunity model overview.
 --
 -- Platform data (not user-owned). Authenticated users read; only the
 -- ingestion pipeline (service role) writes. RLS enforces this:

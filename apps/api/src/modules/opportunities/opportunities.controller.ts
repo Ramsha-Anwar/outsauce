@@ -38,7 +38,8 @@ export class OpportunitiesController {
 
   @Post('sync-all')
   syncAll(@Req() req: { headers: Record<string, string | string[] | undefined> }) {
-    if (req.headers['x-api-key'] !== process.env.N8N_SYNC_SECRET) {
+    const syncSecret = process.env.N8N_SYNC_SECRET;
+    if (!syncSecret || req.headers['x-api-key'] !== syncSecret) {
       throw new UnauthorizedException();
     }
     return this.service.syncAllSources();

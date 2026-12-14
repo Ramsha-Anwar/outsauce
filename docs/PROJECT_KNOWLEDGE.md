@@ -125,7 +125,7 @@ supabase db reset
 pnpm dev
 ```
 
-For feature-specific scripts and deployment notes, see [apps/web/README.md](apps/web/README.md), [apps/api/README.md](apps/api/README.md), and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+For feature-specific scripts and deployment notes, see [Web app guide](WEB_APP.md), [API guide](API.md), and [Deployment](DEPLOYMENT.md).
 
 ## Documentation caveats
 

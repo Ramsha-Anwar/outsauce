@@ -33,7 +33,7 @@ GEMINI_API_KEY=
 OPENROUTER_API_KEY=
 ```
 
-AI provider keys are optional; rule-based scoring remains the baseline/fallback. Keep service-role and provider keys on the server only. Other optional integrations include OAuth, SMTP, and n8n sync secrets. See root `.env.example` and [DEPLOYMENT.md](../../docs/DEPLOYMENT.md).
+AI provider keys are optional; rule-based scoring remains the baseline/fallback. Keep service-role and provider keys on the server only. Other optional integrations include OAuth, SMTP, and n8n sync secrets. See root `.env.example` and [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Module structure
 
@@ -67,4 +67,4 @@ From the monorepo root, use `pnpm --filter @outsauce/api <script>` or `pnpm buil
 
 ## Database and deployment
 
-Apply migrations from the repository root before deploying: `DATABASE_URL=... pnpm migrate`. The API Dockerfile is `apps/api/Dockerfile`; build it from the monorepo root. Full AWS, CORS, and migration guidance is in [../../docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md).
+Apply migrations from the repository root before deploying: `DATABASE_URL=... pnpm migrate`. The API Dockerfile is `apps/api/Dockerfile`; build it from the monorepo root. Full AWS, CORS, and migration guidance is in [DEPLOYMENT.md](DEPLOYMENT.md).

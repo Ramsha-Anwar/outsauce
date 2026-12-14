@@ -77,10 +77,10 @@ When a pair feels borderline (e.g., between `1` and `2`, or `2` and `3`):
 1. **Strict grounding**: Only use `profileSummary` and the opportunity fields—never external knowledge about companies or candidates.
 2. **No PII**: Never include real names, emails, phone numbers, or CVs. Use anonymized IDs (`anon_user_001`, `annotator_a`).
 3. **Uniformity**: Apply the same criteria across all pairs regardless of whether a pair came from `rule_based` or `ai` candidates.
-4. **Schema compliance**: Every entry must validate against [`dataset-schema.json`](./dataset-schema.json).
+4. **Schema compliance**: Every entry must validate against [`dataset-schema.json`](../../eval/dataset-schema.json).
 
 ## Where to Store Labels
 
-- Save the full labeled dataset to: `eval/datasets/labeled_pairs.json`
+- Save the full labeled dataset to: `../../eval/datasets/labeled_pairs.json`
 - This path is **gitignored until consented** to protect user profile data and prevent accidental commits of unreviewed data.
-- Keep [`sample-dataset.json`](./sample-dataset.json) as the committed 5-pair reference example.
+- Keep [`sample-dataset.json`](../../eval/sample-dataset.json) as the committed 5-pair reference example.

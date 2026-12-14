@@ -136,6 +136,7 @@ export default function LandingPage() {
           <Link className="transition hover:text-brand-red" href="#how-it-works">How it works</Link>
           <Link className="transition hover:text-brand-red" href="#faq">FAQ</Link>
           <Link className="transition hover:text-brand-red" href="/learn-more">Learn more</Link>
+          <Link className="transition hover:text-brand-red" href="/about">About</Link>
         </div>
         <div className="flex items-center gap-2">
           {mounted && (
@@ -160,6 +161,7 @@ export default function LandingPage() {
                 <Link onClick={() => setMobileOpen(false)} href="#how-it-works" className="text-lg font-semibold text-text-main">How it works</Link>
                 <Link onClick={() => setMobileOpen(false)} href="#faq" className="text-lg font-semibold text-text-main">FAQ</Link>
                 <Link onClick={() => setMobileOpen(false)} href="/learn-more" className="text-lg font-semibold text-text-main">Learn more</Link>
+                <Link onClick={() => setMobileOpen(false)} href="/about" className="text-lg font-semibold text-text-main">About</Link>
               </div>
               <div className="grid gap-3"><Link href="/login"><Button variant="outline" className="w-full rounded-full">Log in</Button></Link><Link href="/signup"><Button className="w-full rounded-full bg-brand-red text-white hover:bg-brand-red/90">Create an account</Button></Link></div>
             </motion.aside>
@@ -174,11 +176,11 @@ export default function LandingPage() {
             Better matches.<br /><span className="bg-gradient-to-r from-brand-red to-[#FF6464] bg-clip-text text-transparent">Both sides of work.</span>
           </h1>
           <p className="mt-7 max-w-3xl text-lg font-medium leading-relaxed text-text-muted sm:text-xl">
-            The AI-powered marketplace connecting top talent with forward-thinking employers. Discover AI-ranked jobs or find the perfect candidate in seconds.
+            A job marketplace for people looking for their next role and employers building their teams. Find opportunities, publish openings, and make searches more focused.
           </p>
           <div className="mt-10 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
             <Link href="/signup"><Button size="lg" className="h-12 w-full rounded-full bg-brand-red px-8 font-semibold text-white shadow-[0_0_24px_rgba(196,30,30,0.25)] hover:bg-brand-red/90 sm:w-auto">Find your match <ArrowRight className="ml-2 h-4 w-4" /></Button></Link>
-            <Link href="/learn-more"><Button size="lg" variant="outline" className="h-12 w-full rounded-full px-8 font-semibold sm:w-auto">Explore the marketplace</Button></Link>
+            <Link href="/learn-more"><Button size="lg" variant="outline" className="h-12 w-full rounded-full px-8 font-semibold sm:w-auto">See how it works</Button></Link>
           </div>
           <div className="mt-12 flex flex-wrap items-center justify-center gap-x-7 gap-y-3 text-sm font-medium text-text-muted">
             <span className="inline-flex items-center gap-2"><Check className="h-4 w-4 text-brand-red" />AI-ranked opportunities</span>
@@ -234,7 +236,7 @@ export default function LandingPage() {
       <footer className="relative z-10 mt-auto border-t border-black/[0.08] bg-white/50 backdrop-blur-xl dark:border-white/[0.08] dark:bg-brand-navy/50">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-6 py-9 sm:flex-row sm:px-10">
           <OutsauceLogo className="h-7" />
-          <nav aria-label="Legal and product links" className="flex flex-wrap justify-center gap-6 text-sm font-medium text-text-muted"><Link className="hover:text-text-main" href="/learn-more">Learn more</Link><Link className="hover:text-text-main" href="/privacy">Privacy</Link><Link className="hover:text-text-main" href="/terms">Terms</Link></nav>
+          <nav aria-label="Legal and product links" className="flex flex-wrap justify-center gap-6 text-sm font-medium text-text-muted"><Link className="hover:text-text-main" href="/learn-more">Learn more</Link><Link className="hover:text-text-main" href="/about">About</Link><Link className="hover:text-text-main" href="/privacy">Privacy</Link><Link className="hover:text-text-main" href="/terms">Terms</Link></nav>
           <p className="text-sm text-text-muted">© {new Date().getFullYear()} Outsauce. All rights reserved.</p>
         </div>
       </footer>

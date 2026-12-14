@@ -34,9 +34,9 @@ export default function LearnMorePage() {
       <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-6 pb-20 sm:px-10">
         <section className="mx-auto max-w-4xl py-16 text-center sm:py-24">
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-            <span className="inline-flex items-center gap-2 rounded-full bg-brand-red/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] text-brand-red ring-1 ring-brand-red/20"><Sparkles className="h-4 w-4" />The Outsauce marketplace</span>
-            <h1 className="mt-7 text-4xl font-extrabold leading-tight tracking-tight text-text-main sm:text-6xl">A better way to bring <span className="text-brand-red">people and work together.</span></h1>
-            <p className="mx-auto mt-6 max-w-3xl text-lg leading-relaxed text-text-muted sm:text-xl">Outsauce helps candidates discover relevant roles and helps employers find people with the skills they need—through one focused, two-sided marketplace.</p>
+            <span className="inline-flex items-center gap-2 rounded-full bg-brand-red/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] text-brand-red ring-1 ring-brand-red/20"><Sparkles className="h-4 w-4" />How Outsauce works</span>
+            <h1 className="mt-7 text-4xl font-extrabold leading-tight tracking-tight text-text-main sm:text-6xl">A simpler place to <span className="text-brand-red">find work and talent.</span></h1>
+            <p className="mx-auto mt-6 max-w-3xl text-lg leading-relaxed text-text-muted sm:text-xl">Outsauce brings job discovery and hiring tools together. Candidates can explore opportunities matched to their profiles, while employers can publish roles and search candidates who choose to be discoverable.</p>
           </motion.div>
         </section>
 
@@ -56,13 +56,13 @@ export default function LearnMorePage() {
           <section id="ai-advantage" className="mb-16 scroll-mt-28 rounded-[2rem] border border-black/[0.08] bg-white/75 p-7 shadow-sm backdrop-blur-xl dark:border-white/[0.1] dark:bg-white/[0.04] sm:p-10">
             <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-red/10 text-brand-red"><Sparkles className="h-6 w-6" /></div>
             <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-brand-red">02 · The AI Advantage</p>
-            <h2 className="text-3xl font-extrabold tracking-tight text-text-main">Useful signals, clearer searches.</h2>
-            <p className="mt-5 text-lg leading-relaxed text-text-muted">For candidates, job ranking compares profile skills and experience with job details to help order relevant opportunities. For employers, keyword search narrows discoverable profiles and AI-assisted ranking helps prioritize likely matches. Ranking is a guide, not a hiring decision.</p>
+            <h2 className="text-3xl font-extrabold tracking-tight text-text-main">Matching helps you decide where to look.</h2>
+            <p className="mt-5 text-lg leading-relaxed text-text-muted">Opportunity scores use a rule-based baseline, with optional AI reranking when configured. Employers can narrow discoverable profiles by skills, keywords, and location. These tools help organize a search; people make the decisions.</p>
             <div className="my-8 grid gap-4 sm:grid-cols-2">
               <div className="rounded-2xl border border-black/[0.06] bg-black/[0.02] p-5 dark:border-white/[0.08] dark:bg-white/[0.03]"><BriefcaseBusiness className="mb-3 h-5 w-5 text-brand-red" /><h3 className="font-bold text-text-main">Job matching</h3><p className="mt-2 text-sm leading-relaxed text-text-muted">Skills and experience are compared with opportunity details to estimate relevance.</p></div>
               <div className="rounded-2xl border border-black/[0.06] bg-black/[0.02] p-5 dark:border-white/[0.08] dark:bg-white/[0.03]"><FileText className="mb-3 h-5 w-5 text-brand-red" /><h3 className="font-bold text-text-main">CV parsing</h3><p className="mt-2 text-sm leading-relaxed text-text-muted">A CV upload is converted to text and parsed into editable profile fields.</p></div>
             </div>
-            <p className="text-base leading-relaxed text-text-muted">AI requests may be routed to configured providers such as Groq, Gemini, or OpenRouter. The available model and provider terms depend on the deployment configuration; provider pricing and data practices can vary.</p>
+            <p className="text-base leading-relaxed text-text-muted">CV parsing and optional AI reranking depend on the providers configured for the service. Review extracted CV details before saving them to your profile.</p>
           </section>
 
           <section id="two-sided-efficiency" className="mb-16 scroll-mt-28 rounded-[2rem] border border-black/[0.08] bg-white/75 p-7 shadow-sm backdrop-blur-xl dark:border-white/[0.1] dark:bg-white/[0.04] sm:p-10">

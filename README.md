@@ -75,7 +75,7 @@ pnpm dev:web   # http://localhost:3000
 pnpm dev:api   # http://localhost:3001; API prefix: /api
 ```
 
-To apply migrations to a hosted Supabase database, set `DATABASE_URL` and run `pnpm migrate`. See [MIGRATIONS.md](MIGRATIONS.md).
+To apply migrations to a hosted Supabase database, set `DATABASE_URL` and run `pnpm migrate`. See [docs/MIGRATIONS.md](docs/MIGRATIONS.md).
 
 ## Environment variables
 
@@ -94,7 +94,7 @@ The repository’s [`.env.example`](.env.example) is the complete variable-name 
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | API/Auth | Google OAuth credentials, if OAuth is enabled. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_ADMIN_EMAIL` | API | Email transport configuration for email-related integrations. |
 
-Optional provider, SMTP, OAuth, and n8n values are only needed when those integrations are enabled. See [apps/web/README.md](apps/web/README.md) and [apps/api/README.md](apps/api/README.md) for app-specific setup.
+Optional provider, SMTP, OAuth, and n8n values are only needed when those integrations are enabled. See [docs/WEB_APP.md](docs/WEB_APP.md) and [docs/API.md](docs/API.md) for app-specific setup.
 
 ## Ranking and evaluation
 
@@ -102,10 +102,13 @@ Opportunity scores use a deterministic rule-based baseline. The API can rerank a
 
 ## Documentation
 
-- [Project knowledge and module map](PROJECT_KNOWLEDGE.md)
-- [Migration history and commands](MIGRATIONS.md)
+- [Project knowledge and module map](docs/PROJECT_KNOWLEDGE.md)
+- [Migration history and commands](docs/MIGRATIONS.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Deployment](docs/DEPLOYMENT.md)
-- [Frontend guide](apps/web/README.md)
-- [Backend guide](apps/api/README.md)
-- Existing design notes: `docs/`
+- [Frontend guide](docs/WEB_APP.md)
+- [Backend guide](docs/API.md)
+- [Evaluation overview](docs/evaluation/README.md)
+- [Evaluation labeling guide](docs/evaluation/labeling-guide.md)
+- [Evaluation run guide](docs/evaluation/run-eval.md)
+- Source notes: `docs/SOURCES.md`
