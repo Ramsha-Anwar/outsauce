@@ -63,5 +63,6 @@ The runner applies unapplied `*.sql` files transactionally, records successful f
 | `20261212000003_add_onboarding_role_fields.sql` | Adds experience level, company size, and company description fields. |
 | `20261213000001_create_employer_shortlists.sql` | Creates unique employer/candidate shortlist records with service-role-only access. |
 | `20261214000001_add_admin_platform_settings.sql` | Creates the singleton admin source-toggle and maximum-jobs-per-sync settings record. |
+| `20261214000002_drop_out_of_scope_legacy_tables.sql` | Prepared removal of unused legacy CRM, scraping, networking, messaging, AI-generation, usage-event, and plan-catalog tables. This destructive migration is pending review and has not been applied to production. |
 
-Migration names and ordering above reflect the repository at the time this document was updated. Confirm the current directory before applying in a different branch/environment.
+The repository currently contains 33 SQL migrations. Before applying the cleanup migration, back up/export affected data and review [`DATABASE_CLEANUP.md`](DATABASE_CLEANUP.md), which lists retained tables with active code dependencies and `contact_submissions`, which is held pending data-retention review.
